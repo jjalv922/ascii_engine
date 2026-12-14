@@ -6,6 +6,12 @@ Política completa: [docs/Versiones.md](docs/Versiones.md).
 
 ## [Sin publicar]
 
+### Añadido
+- CI en GitHub Actions: Windows (MSVC Release y AddressSanitizer, humo del juego) y Linux sin ventana (GCC, Clang y ASan + UBSan).
+
+### Corregido
+- La librería no compilaba con GCC 15 y warnings como errores (`-Warray-parameter` en `ae__shape_distance`).
+
 ## [0.1.1] - 2026-12-14
 Pulido y auditoría completa del código. Detalle en [docs/Auditoria 0.1.1.md](docs/Auditoria%200.1.1.md).
 

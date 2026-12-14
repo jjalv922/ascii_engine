@@ -19,7 +19,7 @@ Leyenda: **Impacto** (★ a ★★★★★) · **Esfuerzo** (S < 1 semana, M 1�
 | 7 | **glTF 2.0 + animación esquelética** | personajes animados, assets de Blender | ★★★★ | L |
 | 8 | **Escena/ECS + culling por BVH** | escenas grandes sin dibujar lo invisible | ★★★ | M |
 | 9 | **Unicode opcional** (bloques ▀▄█, braille ⠿ = 2×4 sub‑píxeles, líneas ─│┌) | resolución efectiva ×8 con braille; "ASCII" puro sigue por defecto | ★★★★ | M |
-| 10 | **CI + tests golden de imagen** | evita regresiones visuales al tocar el selector | ★★★ | S |
+| 10 | **CI** (✅ hecho) **+ tests golden de imagen** (pendiente) | evita regresiones visuales al tocar el selector | ★★★ | S |
 
 ## Selección de glifos
 - ✅ **Histéresis temporal** (hecho). Siguiente paso: histéresis **espacio‑temporal** (reproyectar la historia con el movimiento de cámara/objeto, como TAA) para que la estabilidad no dependa de que el objeto quede en la misma celda; y suavizado temporal del color.
@@ -68,7 +68,7 @@ Leyenda: **Impacto** (★ a ★★★★★) · **Esfuerzo** (S < 1 semana, M 1�
 - **Red**: multijugador; además **streaming de celdas** (160×45 × 4 B ≈ 28 KB/frame sin comprimir, < 3 KB con delta+RLE) → juego remoto por muy poco ancho de banda.
 
 ## Calidad y herramientas
-- CI (GitHub Actions): matriz MSVC/Clang/GCC, Windows/Linux, ASan + UBSan, `--smoke` del juego.
+- ✅ CI (GitHub Actions): matriz MSVC/Clang/GCC, Windows/Linux, ASan + UBSan, `--smoke` del juego.
 - Tests "golden": comparar `ae_frame_to_text` y BMP contra referencias con tolerancia.
 - Fuzzing con libFuzzer de OBJ, WAV, BMP y tracker (hoy hay un fuzz ligero propio).
 - Cobertura (`/fsanitize=fuzzer`, `llvm-cov`) y benchmarks de regresión con umbrales.

@@ -1,0 +1,82 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 jjalv922 - ASCII Engine
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    name: Windows (MSVC Release)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Configure
+        run: cmake -S . -B build
+      - name: Build
+        run: cmake --build build --config Release
+      - name: Tests
+        run: ctest --test-dir build -C Release -R ae_tests_quality --output-on-failure
+      - name: Game smoke test
+        timeout-minutes: 3
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath .\void_runner.exe -ArgumentList '--smoke' -WorkingDirectory build\game\Release -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "void_runner --smoke exit code $($p.ExitCode)" }
+      - name: Upload captures
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: captures-windows
+          path: |
+            build/tests/snapshot_*
+            build/game/Release/smoke_void_runner.*
+          if-no-files-found: ignore
+
+  windows-asan:
+    name: Windows (MSVC AddressSanitizer)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Configure
+        run: cmake -S . -B build -DAE_ASAN=ON
+      - name: Build
+        run: cmake --build build --config Debug
+      - name: Tests
+        shell: pwsh
+        run: |
+          # the ASan runtime DLL lives next to the compiler and is not on PATH
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -property installationPath
+          $dll = Get-ChildItem "$vs\VC\Tools\MSVC\*\bin\Hostx64\x64\clang_rt.asan_dynamic-x86_64.dll" | Select-Object -Last 1
+          if (-not $dll) { throw 'ASan runtime DLL not found' }
+          $env:PATH = "$($dll.DirectoryName);$env:PATH"
+          ctest --test-dir build -C Debug -R ae_tests_quality --output-on-failure
+
+  linux:
+    name: Linux (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: GCC, cc: gcc, cxx: g++, type: Release, asan: "OFF" }
+          - { name: Clang, cc: clang, cxx: clang++, type: Release, asan: "OFF" }
+          - { name: GCC ASan + UBSan, cc: gcc, cxx: g++, type: Debug, asan: "ON" }
+    env:
+      CC: ${{ matrix.cc }}
+      CXX: ${{ matrix.cxx }}
+      UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
+    steps:
+      - uses: actions/checkout@v7
+      - name: Configure
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=${{ matrix.type }} -DAE_ASAN=${{ matrix.asan }}
+      - name: Build
+        run: cmake --build build --parallel
+      - name: Tests
+        run: ctest --test-dir build -R ae_tests_quality --output-on-failure

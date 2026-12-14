@@ -171,7 +171,7 @@ char ae__match_density(const ae_font* f, float lum)
     return (char)(AE_GLYPH_FIRST + f->density_lut[i]);
 }
 
-float ae__shape_distance(const ae_font* f, const float* v, char c)
+float ae__shape_distance(const ae_font* f, const float v[AE_SHAPE_DIM], char c)
 {
     int g = (unsigned char)c - AE_GLYPH_FIRST, r;
     float d = 0.0f;

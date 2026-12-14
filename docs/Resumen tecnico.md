@@ -43,6 +43,7 @@ Librería estática C99 (`ascii_engine`), API `ae_*` en `include/ae/ae.h`, math 
 - Compilar: `cmake -S . -B build` y `cmake --build build --config Release`
 - Tests: `build/tests/Release/ae_tests.exe [--no-perf]` (escribe `snapshot_*.txt/.bmp` en `build/tests`)
 - Humo del juego: `build/game/Release/void_runner.exe --smoke` (juega solo ~4 s, guarda `smoke_void_runner.bmp/.txt`)
+- CI: `.github/workflows/ci.yml` (Windows MSVC/ASan, Linux GCC/Clang/ASan+UBSan), ver [[Tests de calidad]]
 - ASan: `cmake -S . -B build-asan -DAE_ASAN=ON` + `--config Debug` (necesita el bin de MSVC en PATH para la DLL de ASan)
 
 ## Trampas conocidas

@@ -61,5 +61,14 @@ Fila A/B en la misma ejecución (1280×720, 4×8): **5.70 ms con histéresis fre
 - Auditoría 0.1.1: 13 fallos del motor (lectura y escritura fuera de memoria con NaN, índices malos y BMP gigantes, 3D tras el texto invisible…) → ver [[Auditoria 0.1.1]].
 - El test de NaN pasaba en Debug y fallaba en Release: con `/fp:fast` la comprobación `v - v == 0` se optimiza → detección de NaN por bits.
 
+## CI (GitHub Actions)
+`.github/workflows/ci.yml`, en cada push a `main`, en cada pull request y a mano. Ejecuta `ae_tests --no-perf` (sin benchmark: las máquinas de CI no dan tiempos fiables).
+
+| Trabajo | Configuración |
+|---|---|
+| Windows | MSVC Release + `void_runner --smoke` (sube las capturas como artefacto) |
+| Windows ASan | MSVC Debug con AddressSanitizer |
+| Linux | GCC Release, Clang Release y GCC Debug con ASan + UBSan (plataforma nula) |
+
 ## Pendiente
-CI automático, tests de imagen "golden" con tolerancia, fuzzing con libFuzzer, cobertura. Ver [[Roadmap - Mejoras#Calidad y herramientas]].
+Tests de imagen "golden" con tolerancia, fuzzing con libFuzzer, cobertura. Ver [[Roadmap - Mejoras#Calidad y herramientas]].
