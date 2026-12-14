@@ -2,11 +2,11 @@
 
 **A software 3D engine in C99 where every pixel is an ASCII character**, chosen by the **actual shape of the glyph in the font** rather than by brightness alone.
 
-Static library with no dependencies and an `extern "C"` API usable from both C and C++. It includes graphics, input, audio, a sample game and a quality test suite.
+Static or dynamic library with no dependencies and an `extern "C"` API usable from both C and C++. It includes graphics, input, audio, a sample game and a quality test suite.
 
 ![Void Runner, the sample game, with the engine settings panel open](docs/media/void_runner.png)
 
-> **Status: alpha (v0.1.1).** It works and is tested, but the API may still change between `0.x` releases, and the window, audio and gamepad backends are Windows-only. See [Limitations](#limitations).
+> **Status: alpha (v0.1.2).** It works and is tested, but the API may still change between `0.x` releases, and the window, audio and gamepad backends are Windows-only. See [Limitations](#limitations).
 
 ---
 
@@ -60,6 +60,15 @@ Other executables:
 .\build\tests\Release\ae_tests.exe
 ```
 
+## Prebuilt libraries
+
+Each [release](https://github.com/jjalv922/ascii_engine/releases) has two Windows x64 packages (MSVC, `/MD`) with the headers:
+
+- `...-static.zip`: link `ascii_engine.lib` plus `user32`, `gdi32` and `winmm`.
+- `...-dynamic.zip`: link the import library `ascii_engine.lib` and ship `ascii_engine.dll` with your program.
+
+To build the DLL yourself, configure with `-DBUILD_SHARED_LIBS=ON`.
+
 ## Minimal example
 
 ```c
@@ -102,7 +111,7 @@ Or fetching a specific release:
 include(FetchContent)
 FetchContent_Declare(ascii_engine
     GIT_REPOSITORY https://github.com/jjalv922/ascii_engine.git
-    GIT_TAG v0.1.1)
+    GIT_TAG v0.1.2)
 FetchContent_MakeAvailable(ascii_engine)
 target_link_libraries(my_game PRIVATE ascii_engine)
 ```

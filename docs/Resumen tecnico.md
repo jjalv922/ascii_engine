@@ -6,7 +6,7 @@ tags: [contexto, resumen]
 Leer esto en vez del código. Volver a [[00 Inicio]].
 
 ## Qué es
-Librería estática C99 (`ascii_engine`), API `ae_*` en `include/ae/ae.h`, math header‑only en `ae_math.h`. Windows real (Win32/GDI/waveOut/XInput); otras plataformas solo headless (`src/platform/ae_platform_null.c`). Compila con CMake (VS 2026 Build Tools detectado por defecto).
+Librería C99 (`ascii_engine`; estática por defecto, DLL con `-DBUILD_SHARED_LIBS=ON`), API `ae_*` en `include/ae/ae.h`, math header‑only en `ae_math.h`. Windows real (Win32/GDI/waveOut/XInput); otras plataformas solo headless (`src/platform/ae_platform_null.c`). Compila con CMake (VS 2026 Build Tools detectado por defecto).
 
 ## Flujo de un frame
 `ae_begin_frame` (tiempo, eventos, mandos, re‑layout si cambió ventana/fuente, intercambio de historia, vaciar capa de texto, limpiar raster) → `ae_draw_*` (raster a sub‑muestras, marcan `resolved = 0`) y HUD (`ae_print`…, escribe en la **capa de texto** `overlay`), en cualquier orden → `ae_end_frame` llama a `ae__finalize_cells`: **resolve** (sub‑muestras→celdas) si hace falta + texto encima → compone glifos estirados y presenta. `ae_get_cell` y las capturas también pasan por `ae__finalize_cells`.

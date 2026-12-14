@@ -8,3 +8,4 @@ smoke_*.txt
 void_runner_best.txt
 docs/.obsidian/workspace.json
 snapshot_*
+dist/

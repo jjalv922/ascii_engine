@@ -6,8 +6,11 @@ Política completa: [docs/Versiones.md](docs/Versiones.md).
 
 ## [Sin publicar]
 
+## [0.1.2] - 2026-12-15
 ### Añadido
 - CI en GitHub Actions: Windows (MSVC Release y AddressSanitizer, humo del juego) y Linux sin ventana (GCC, Clang y ASan + UBSan).
+- Librería dinámica: `-DBUILD_SHARED_LIBS=ON` genera `ascii_engine.dll` (la estática sigue siendo la opción por defecto).
+- Releases en GitHub con paquetes Windows x64 estático y dinámico (`tools/package.ps1`), también para 0.1.0 y 0.1.1.
 
 ### Corregido
 - La librería no compilaba con GCC 15 y warnings como errores (`-Warray-parameter` en `ae__shape_distance`).
@@ -56,6 +59,7 @@ Primera versión pública (alfa).
 - Juego de prueba **Void Runner** (C++17) con panel de ajustes del motor en caliente y modo `--smoke`.
 - 356 comprobaciones de calidad (MSVC /W4 /WX, AddressSanitizer, GCC `-pedantic`), benchmark y documentación en `docs/` (bóveda de Obsidian).
 
-[Sin publicar]: https://github.com/jjalv922/ascii_engine/compare/v0.1.1...HEAD
+[Sin publicar]: https://github.com/jjalv922/ascii_engine/compare/v0.1.2...HEAD
+[0.1.2]: https://github.com/jjalv922/ascii_engine/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/jjalv922/ascii_engine/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/jjalv922/ascii_engine/releases/tag/v0.1.0

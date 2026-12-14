@@ -44,7 +44,9 @@ else()
     list(APPEND AE_SOURCES src/platform/ae_platform_null.c)
 endif()
 
-add_library(ascii_engine STATIC ${AE_SOURCES})
+# estatica por defecto; dinamica con -DBUILD_SHARED_LIBS=ON
+add_library(ascii_engine ${AE_SOURCES})
+set_target_properties(ascii_engine PROPERTIES WINDOWS_EXPORT_ALL_SYMBOLS ON)
 target_include_directories(ascii_engine
     PUBLIC  ${CMAKE_CURRENT_SOURCE_DIR}/include
     PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)

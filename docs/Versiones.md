@@ -22,9 +22,11 @@ Volver a [[00 Inicio]] · Historial: `CHANGELOG.md` en la raíz.
 2. Cambiar las macros de `ae.h` (las 3 + `AE_VERSION_STRING`).
 3. Compilar, pasar `ae_tests` y `void_runner --smoke`.
 4. Commit `Release x.y.z` en `main` (los mensajes de commit van en inglés) y etiqueta anotada `vx.y.z`.
+5. Subir `main` y la etiqueta. `.github/workflows/release.yml` crea la release de GitHub de toda etiqueta que no la tenga, con los paquetes Windows x64 estático y dinámico (`tools/package.ps1 -Tag vx.y.z` los genera en local, en `dist/`) y las notas del `CHANGELOG.md`.
 
 ## Historial
 | Versión | Fecha | Resumen |
 |---|---|---|
 | 0.1.0 | 2026‑12‑14 | Primera versión pública (alfa): motor completo, Void Runner, estabilidad temporal |
 | 0.1.1 | 2026‑12‑14 | Pulido y [[Auditoria 0.1.1]]: capa de texto independiente, NaN seguros, 13 fallos corregidos |
+| 0.1.2 | 2026‑12‑15 | CI, librería dinámica y releases con binarios; arreglo de compilación con GCC 15 |

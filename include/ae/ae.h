@@ -28,8 +28,8 @@ extern "C" {
 /* Version (SemVer). UNICA fuente de verdad: CMake la lee de aqui. Ver CHANGELOG.md y docs/Versiones.md */
 #define AE_VERSION_MAJOR 0
 #define AE_VERSION_MINOR 1
-#define AE_VERSION_PATCH 1
-#define AE_VERSION_STRING "0.1.1"
+#define AE_VERSION_PATCH 2
+#define AE_VERSION_STRING "0.1.2"
 #define AE_VERSION_NUMBER (AE_VERSION_MAJOR * 10000 + AE_VERSION_MINOR * 100 + AE_VERSION_PATCH)
 
 /* Version de la libreria enlazada (puede diferir de la cabecera si se mezclan builds) */

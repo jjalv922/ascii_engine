@@ -1,0 +1,51 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 jjalv922 - ASCII Engine
+# Publishes a GitHub release (static + dynamic library) for every vX.Y.Z tag that has none.
+name: Release
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+# a push of main and its tag starts two runs: run them one after the other
+concurrency:
+  group: release
+
+jobs:
+  release:
+    name: Publish missing releases
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Build and publish
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $tags = @(git tag --list 'v*' --sort=v:refname)
+          $published = @(gh release list --limit 1000 --json tagName --jq '.[].tagName')
+          if ($LASTEXITCODE -ne 0) { throw 'cannot list releases' }
+          $changelog = Get-Content CHANGELOG.md -Raw
+          foreach ($tag in $tags) {
+            if ($published -contains $tag) { continue }
+            $version = $tag.TrimStart('v')
+            ./tools/package.ps1 -Tag $tag -OutDir "dist/$tag"
+
+            $pattern = '(?ms)^## \[' + [regex]::Escape($version) + '\][^\r\n]*\r?\n(.*?)(?=^## \[|^\[)'
+            $notes = [regex]::Match($changelog, $pattern).Groups[1].Value.Trim()
+            # relative links of the changelog must point to the files of the tag
+            $notes = $notes -replace '\]\((?!https?://)', "](https://github.com/$env:GITHUB_REPOSITORY/blob/$tag/"
+            Set-Content notes.md $notes
+
+            $latest = if ($tag -eq $tags[-1]) { 'true' } else { 'false' }
+            gh release create $tag (Get-ChildItem "dist/$tag/*.zip").FullName --verify-tag --title "ASCII Engine $version" --notes-file notes.md --latest=$latest
+            if ($LASTEXITCODE -ne 0) { throw "release $tag failed" }
+          }
