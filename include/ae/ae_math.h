@@ -151,9 +151,15 @@ AE_INLINE ae_mat4 ae_mat4_ortho(float l, float r_, float b, float t, float n, fl
 }
 AE_INLINE ae_mat4 ae_mat4_look_at(ae_vec3 eye, ae_vec3 target, ae_vec3 up) {
     ae_mat4 r = ae_mat4_identity();
-    ae_vec3 f = ae_v3_normalize(ae_v3_sub(target, eye));
-    ae_vec3 s = ae_v3_normalize(ae_v3_cross(f, up));
-    ae_vec3 u = ae_v3_cross(s, f);
+    ae_vec3 f = ae_v3_normalize(ae_v3_sub(target, eye)), s, u;
+    if (ae_v3_dot(f, f) < 0.5f) f = ae_v3(0.0f, 0.0f, -1.0f);           /* eye == target */
+    s = ae_v3_cross(f, up);
+    if (ae_v3_dot(s, s) < 1e-10f) {                                    /* up paralelo a la vista (o nulo) */
+        ae_vec3 alt = fabsf(f.y) < 0.99f ? ae_v3(0.0f, 1.0f, 0.0f) : ae_v3(0.0f, 0.0f, -1.0f);
+        s = ae_v3_cross(f, alt);
+    }
+    s = ae_v3_normalize(s);
+    u = ae_v3_cross(s, f);
     r.m[0] = s.x; r.m[4] = s.y; r.m[8] = s.z;
     r.m[1] = u.x; r.m[5] = u.y; r.m[9] = u.z;
     r.m[2] = -f.x; r.m[6] = -f.y; r.m[10] = -f.z;

@@ -79,5 +79,4 @@ Leyenda: **Impacto** (★ a ★★★★★) · **Esfuerzo** (S < 1 semana, M 1�
 - Render en un hilo; sin sombras ni transparencia con mezcla.
 - Glifos de arista: 4 orientaciones (+ `_`); el resto cae al selector de forma.
 - Los sprites 3D tienen resolución de celda (no de sub‑muestra).
-- Lo que se dibuja en 3D después del primer `ae_print` del frame no aparece.
 - Latencia de audio ~46 ms (waveOut).

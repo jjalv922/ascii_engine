@@ -59,7 +59,11 @@ static int ensure_maps(ae_context* ctx)
         ctx->fb = (uint32_t*)malloc(sizeof(uint32_t) * (size_t)W * H);
         ctx->fb_cap = ctx->fb ? W * H : 0;
     }
-    if (!ctx->map_cap_x || !ctx->map_cap_y || !ctx->fb_cap) return 0;
+    if (!ctx->map_cap_x || !ctx->map_cap_y || !ctx->fb_cap) {
+        ctx->fb_w = ctx->fb_h = 0; /* sin memoria: no presentar un buffer a medias */
+        ctx->map_valid = 0;
+        return 0;
+    }
     build_axis(W, ctx->cols, ctx->font.cw, ctx->cfg.smooth_glyphs, ctx->map_x, ctx->frac_x);
     build_axis(H, ctx->rows, ctx->font.ch, ctx->cfg.smooth_glyphs, ctx->map_y, ctx->frac_y);
     ctx->fb_w = W; ctx->fb_h = H;
@@ -108,7 +112,7 @@ int ae_save_screenshot_bmp(ae_context* ctx, const char* path)
     int W, H, y, x, stride;
     uint8_t hdr[54];
     uint8_t* row;
-    ae__ensure_resolved(ctx);
+    ae__finalize_cells(ctx);
     ae__compose(ctx);
     W = ctx->fb_w; H = ctx->fb_h;
     if (!ctx->fb || W <= 0 || H <= 0) return 0;

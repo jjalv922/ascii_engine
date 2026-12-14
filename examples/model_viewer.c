@@ -53,14 +53,17 @@ int main(int argc, char** argv)
         ae_mouse_delta(ctx, &dx, &dy);
         if (ae_mouse_down(ctx, AE_MOUSE_LEFT)) { yaw += dx * 0.01f; pitch += dy * 0.01f; }
         pitch = ae_clampf(pitch, -1.4f, 1.4f);
-        dist *= 1.0f - ae_mouse_wheel(ctx) * 0.1f;
+        dist *= powf(0.9f, ae_mouse_wheel(ctx));          /* nunca negativo, por rapido que gire la rueda */
+        dist = ae_clampf(dist, radius * 0.3f, radius * 30.0f);
         if (ae_key_pressed(ctx, 'E')) ae_set_edges(ctx, !ae_get_config(ctx)->edges, 0);
         if (ae_key_pressed(ctx, 'W')) wire = !wire;
         if (ae_key_pressed(ctx, 'B')) { bg = !bg; ae_set_background_strength(ctx, bg ? 0.35f : 0.0f); }
         if (ae_key_pressed(ctx, AE_KEY_PAGE_UP)) { cols += 20; ae_set_grid(ctx, AE_GRID_FIXED_COLS, cols, 0); }
         if (ae_key_pressed(ctx, AE_KEY_PAGE_DOWN) && cols > 40) { cols -= 20; ae_set_grid(ctx, AE_GRID_FIXED_COLS, cols, 0); }
-        if (ae_key_pressed(ctx, ']') || ae_key_pressed(ctx, 0xDD)) { if (sx < 8) { sx++; sy += 2; } ae_set_subsamples(ctx, sx, sy); }
-        if (ae_key_pressed(ctx, '[') || ae_key_pressed(ctx, 0xDB)) { if (sx > 1) { sx--; sy -= 2; } ae_set_subsamples(ctx, sx, sy); }
+        /* ] y [ son VK_OEM_6 (0xDD) y VK_OEM_4 (0xDB). Sus caracteres ASCII ']' (0x5D) y '[' (0x5B)
+         * coinciden con las teclas Menu y Windows izquierda: no deben usarse como codigo de tecla. */
+        if (ae_key_pressed(ctx, 0xDD)) { if (sx < 8) { sx++; sy += 2; } ae_set_subsamples(ctx, sx, sy); }
+        if (ae_key_pressed(ctx, 0xDB)) { if (sx > 1) { sx--; sy -= 2; } ae_set_subsamples(ctx, sx, sy); }
         if (ae_key_pressed(ctx, 'S')) {
             ae_save_frame_text(ctx, "captura.txt", 0);
             ae_save_frame_text(ctx, "captura_ansi.txt", 1);

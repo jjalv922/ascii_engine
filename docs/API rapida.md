@@ -18,7 +18,7 @@ int main(void) {
         ae_begin_frame(ctx);
         ae_set_camera(ctx, &cam);
         ae_draw_mesh(ctx, cube, ae_mat4_rotate_y((float)ae_time(ctx)), &mat);
-        ae_print(ctx, 1, 1, ae_rgb(1,1,1), "Hola ASCII");   /* HUD siempre después del 3D */
+        ae_print(ctx, 1, 1, ae_rgb(1,1,1), "Hola ASCII");   /* texto encima del 3D, en cualquier orden */
         ae_end_frame(ctx);
     }
     ae_mesh_destroy(cube);

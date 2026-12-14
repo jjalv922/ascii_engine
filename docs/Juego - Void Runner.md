@@ -13,7 +13,7 @@ Pilotas una nave por un pasillo infinito: esquiva bloques, pasa por huecos y baj
 | Mover | WASD / flechas | stick izquierdo |
 | Turbo (x1.6 velocidad, x2 puntos) | Espacio | A |
 | Empezar | Enter / Espacio | A / Start |
-| Pausa | P | Start |
+| Pausa (para la vibración, silencia el motor y baja la música) | P | Start |
 | Menú / salir | Esc | — |
 | Panel del motor | Tab | — |
 | Captura BMP + TXT | F12 | — |

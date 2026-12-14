@@ -21,12 +21,14 @@ Motor 3D **por software** en C99 (usable desde C++) donde el único "píxel" es 
 | Compilar y enlazar en tu proyecto | [[Compilar y usar]] |
 | Juego de prueba | [[Juego - Void Runner]] |
 | Tests, ASan, GCC, rendimiento | [[Tests de calidad]] |
+| Auditoría de la 0.1.1 (fallos y correcciones) | [[Auditoria 0.1.1]] |
 | Versiones, CHANGELOG, cómo publicar | [[Versiones]] |
 | Análisis ambicioso de mejoras | [[Roadmap - Mejoras]] |
 
 ## Estado (2026‑12‑14)
 - Librería estática `ascii_engine.lib` + ejemplos `hello_cube`, `model_viewer` + juego `void_runner` (C++).
-- **356 comprobaciones de calidad, 0 fallos** (MSVC /W4 /WX, AddressSanitizer, GCC ‑pedantic). Ver [[Tests de calidad]].
+- Versión **0.1.1** (alfa): pulido y auditoría, ver [[Auditoria 0.1.1]].
+- **398 comprobaciones de calidad, 0 fallos** (MSVC /W4 /WX, AddressSanitizer, GCC ‑pedantic). Ver [[Tests de calidad]].
 - ~177 fps a 1280×720 con 1400 triángulos (CPU, un hilo).
 
 ## Estructura de carpetas

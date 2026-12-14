@@ -61,6 +61,7 @@ void ae__resolve(ae_context* ctx)
         memset(ctx->prev_glyph, 0, (size_t)cols * rows);
         ctx->history_reset = 0;
     }
+    if (!ctx->rgb || !ctx->cells) return;
 
     if (min_edge < 2) min_edge = 2;
     for (j = 0; j < sy; ++j)
@@ -114,7 +115,7 @@ void ae__resolve(ae_context* ctx)
                     int idx = py * rw + px;
                     const float* c = &ctx->rgb[idx * 3];
                     float l = 0.2126f * c[0] + 0.7152f * c[1] + 0.0722f * c[2];
-                    l = ae_clampf((l - 0.5f) * cfg->contrast + 0.5f + cfg->brightness, 0.0f, 1.0f);
+                    l = ae__sat((l - 0.5f) * cfg->contrast + 0.5f + cfg->brightness); /* NaN -> 0 */
                     if (inv_gamma != 1.0f) l = powf(l, inv_gamma);
                     feat[rmap[j * sx + i]] += l;
                     lsum += l;
@@ -240,7 +241,7 @@ void ae__resolve(ae_context* ctx)
                                 pb / n * cfg->background_strength);
             }
             if (ch != (char)(ctx->prev_glyph[cy * cols + cx] & 0x7F)) changes++;
-            ctx->prev_glyph[cy * cols + cx] = (char)((unsigned char)ch | (from_edge ? 0x80 : 0));
+            ctx->next_glyph[cy * cols + cx] = (char)((unsigned char)ch | (from_edge ? 0x80 : 0));
             cell->ch = ch;
             cell->fg = ae__to_rgb8(fg);
             cell->bg = ae__to_rgb8(bg);
@@ -251,8 +252,10 @@ void ae__resolve(ae_context* ctx)
     /* glifos 3D con test de profundidad por celda */
     for (i = 0; i < ctx->nsprites; ++i) {
         const ae__sprite* s = &ctx->sprites[i];
-        int x = (int)floorf(s->x), y = (int)floorf(s->y);
-        if (x < 0 || y < 0 || x >= cols || y >= rows) continue;
+        int x, y;
+        if (!ae__finite(s->x) || !ae__finite(s->y) || !ae__finite(s->depth)) continue;
+        if (!(s->x >= 0.0f && s->y >= 0.0f && s->x < (float)cols && s->y < (float)rows)) continue;
+        x = (int)s->x; y = (int)s->y;
         if (s->depth <= ctx->cell_depth[y * cols + x] + 1e-5f) {
             ctx->cells[y * cols + x].ch = s->ch;
             ctx->cells[y * cols + x].fg = s->color;
@@ -261,6 +264,8 @@ void ae__resolve(ae_context* ctx)
     }
     ctx->stats.glyph_changes = changes;
     ctx->stats.glyph_kept = kept;
+    ctx->history_written = 1;
     ctx->resolved = 1;
+    ctx->overlay_applied = 0; /* las celdas se han reescrito: hay que volver a poner el HUD encima */
     ctx->stats.resolve_ms = (float)((ae__plat_time() - t0) * 1000.0);
 }

@@ -6,7 +6,7 @@ Static library with no dependencies and an `extern "C"` API usable from both C a
 
 ![Void Runner, the sample game, with the engine settings panel open](docs/media/void_runner.png)
 
-> **Status: alpha (v0.1.0).** It works and is tested, but the API may still change between `0.x` releases, and the window, audio and gamepad backends are Windows-only. See [Limitations](#limitations).
+> **Status: alpha (v0.1.1).** It works and is tested, but the API may still change between `0.x` releases, and the window, audio and gamepad backends are Windows-only. See [Limitations](#limitations).
 
 ---
 
@@ -38,7 +38,7 @@ Most ASCII renderers map brightness to characters through a fixed ramp (` .:-=+*
 | **Window** | 3 grid modes (font-driven, fixed columns, fixed cells), fullscreen, captures as plain text, ANSI-colored text and BMP images |
 | **Input** | Keyboard, raw mouse with first-person camera mode, Xbox gamepads (XInput) with rumble, event injection for tests |
 | **Audio** | 32-voice stereo mixer with limiter, sound effect synthesizer, WAV, positional 3D audio and music written as text |
-| **Quality** | 356 checks (MSVC `/W4 /WX`, AddressSanitizer, GCC `-pedantic`), fuzzing, benchmark and a pixel-by-pixel "no gaps" test |
+| **Quality** | 398 checks (MSVC `/W4 /WX`, AddressSanitizer, GCC `-pedantic`), fuzzing, benchmark and a pixel-by-pixel "no gaps" test |
 
 ## Getting started
 
@@ -76,7 +76,7 @@ int main(void) {
         ae_begin_frame(ctx);
         ae_set_camera(ctx, &cam);
         ae_draw_mesh(ctx, cube, ae_mat4_rotate_y((float)ae_time(ctx)), &mat);
-        ae_print(ctx, 1, 1, ae_rgb(1, 1, 1), "Hello ASCII");  /* text always after 3D */
+        ae_print(ctx, 1, 1, ae_rgb(1, 1, 1), "Hello ASCII");  /* text layer, always on top of 3D */
         ae_end_frame(ctx);
     }
     ae_mesh_destroy(cube);
@@ -102,7 +102,7 @@ Or fetching a specific release:
 include(FetchContent)
 FetchContent_Declare(ascii_engine
     GIT_REPOSITORY https://github.com/jjalv922/ascii_engine.git
-    GIT_TAG v0.1.0)
+    GIT_TAG v0.1.1)
 FetchContent_MakeAvailable(ascii_engine)
 target_link_libraries(my_game PRIVATE ascii_engine)
 ```
@@ -153,7 +153,6 @@ Measured on a single machine; results vary. The benchmark ships with `ae_tests.e
 
 - Window, audio and gamepads work on **Windows only**. Other systems get a headless mode (tests, servers); porting means implementing about 20 functions in `src/platform/`.
 - Rendering runs on **a single core**. Multithreading is the next major planned improvement.
-- 3D drawn after text in the same frame does not show up (text "closes" the scene).
 - No shadows or character animation yet. See the [roadmap](docs/Roadmap%20-%20Mejoras.md).
 
 ## Versioning

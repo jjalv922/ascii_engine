@@ -55,7 +55,6 @@ typedef struct {
     HDC hdc;
     ae_context* ctx;
     BITMAPINFO bmi;
-    const uint32_t* last; int last_w, last_h;
     WINDOWPLACEMENT prev_place;
     int fullscreen, locked;
 } win32_window;
@@ -76,13 +75,16 @@ static void clip_cursor(win32_window* w)
 static void blit_last(win32_window* w, HDC dc)
 {
     RECT r;
-    if (!w->last) return;
+    const ae_context* ctx = w->ctx;
+    /* se lee el framebuffer actual del contexto (no un puntero guardado: el buffer puede
+     * haberse reubicado o liberado desde el ultimo present) */
+    if (!ctx || !ctx->fb || ctx->fb_w <= 0 || ctx->fb_h <= 0 || (size_t)ctx->fb_w * ctx->fb_h > (size_t)ctx->fb_cap) return;
     GetClientRect(w->hwnd, &r);
-    w->bmi.bmiHeader.biWidth = w->last_w;
-    w->bmi.bmiHeader.biHeight = -w->last_h;
+    w->bmi.bmiHeader.biWidth = ctx->fb_w;
+    w->bmi.bmiHeader.biHeight = -ctx->fb_h;
     /* durante el arrastre de redimension: el ultimo frame se estira (sin huecos) */
     SetStretchBltMode(dc, COLORONCOLOR);
-    StretchDIBits(dc, 0, 0, r.right, r.bottom, 0, 0, w->last_w, w->last_h, w->last, &w->bmi, DIB_RGB_COLORS, SRCCOPY);
+    StretchDIBits(dc, 0, 0, r.right, r.bottom, 0, 0, ctx->fb_w, ctx->fb_h, ctx->fb, &w->bmi, DIB_RGB_COLORS, SRCCOPY);
 }
 
 static void mouse_btn(ae_context* ctx, HWND hwnd, int b, int down)
@@ -247,7 +249,6 @@ void ae__plat_present(void* win, const uint32_t* px, int width, int height)
 {
     win32_window* w = (win32_window*)win;
     if (!w || !px) return;
-    w->last = px; w->last_w = width; w->last_h = height;
     w->bmi.bmiHeader.biWidth = width;
     w->bmi.bmiHeader.biHeight = -height;
     SetDIBitsToDevice(w->hdc, 0, 0, (DWORD)width, (DWORD)height, 0, 0, 0, (UINT)height, px, &w->bmi, DIB_RGB_COLORS);

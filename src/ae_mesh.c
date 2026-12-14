@@ -99,8 +99,12 @@ void ae_mesh_recompute_normals(ae_mesh* m)
     if (!m) return;
     for (i = 0; i < m->nv; ++i) m->v[i].normal = ae_v3(0, 0, 0);
     for (i = 0; i + 2 < m->ni; i += 3) {
-        ae_vertex *a = &m->v[m->idx[i]], *b = &m->v[m->idx[i + 1]], *c = &m->v[m->idx[i + 2]];
-        ae_vec3 n = ae_v3_cross(ae_v3_sub(b->position, a->position), ae_v3_sub(c->position, a->position));
+        ae_vertex *a, *b, *c;
+        ae_vec3 n;
+        /* indices fuera de rango (mallas de usuario): se ignoran igual que al dibujar */
+        if (m->idx[i] >= (uint32_t)m->nv || m->idx[i + 1] >= (uint32_t)m->nv || m->idx[i + 2] >= (uint32_t)m->nv) continue;
+        a = &m->v[m->idx[i]]; b = &m->v[m->idx[i + 1]]; c = &m->v[m->idx[i + 2]];
+        n = ae_v3_cross(ae_v3_sub(b->position, a->position), ae_v3_sub(c->position, a->position));
         a->normal = ae_v3_add(a->normal, n); b->normal = ae_v3_add(b->normal, n); c->normal = ae_v3_add(c->normal, n);
     }
     for (i = 0; i < m->nv; ++i) m->v[i].normal = ae_v3_normalize(m->v[i].normal);
@@ -279,9 +283,10 @@ ae_mesh* ae_mesh_torus(float R, float r, int seg, int sides)
 /* ---------------------------------------------------------------- OBJ */
 
 typedef struct { float* d; int n, cap; } fbuf;
-static int fpush(fbuf* b, const float* v, int k)
+static int fpush(fbuf* b, float* v, int k)
 {
     int i;
+    for (i = 0; i < k; ++i) if (!ae__finite(v[i])) v[i] = 0.0f; /* "nan"/"inf" en el fichero */
     if (b->n + k > b->cap) {
         int cap = b->cap ? b->cap * 2 : 256;
         float* nd;

@@ -18,6 +18,28 @@ extern "C" {
 
 #define AE_UNUSED(x) ((void)(x))
 
+/* 1 si el valor es finito (ni NaN ni infinito). Se miran los bits: la libreria compila con
+ * /fp:fast, y ahi las comparaciones con NaN (x != x, x - x == 0) no son fiables. */
+AE_INLINE int ae__finite(float v)
+{
+    uint32_t u;
+    memcpy(&u, &v, sizeof(u));
+    return (u & 0x7F800000u) != 0x7F800000u;
+}
+/* Satura a [0,1]; NaN -> 0, +inf -> 1 (ae_clampf deja pasar NaN y un NaN convertido a int es UB). */
+AE_INLINE float ae__sat(float v)
+{
+    if (!ae__finite(v)) {
+        uint32_t u;
+        memcpy(&u, &v, sizeof(u));
+        return (u & 0x007FFFFFu) == 0u && !(u & 0x80000000u) ? 1.0f : 0.0f;
+    }
+    return v > 0.0f ? (v < 1.0f ? v : 1.0f) : 0.0f;
+}
+
+/* Limite de sub-muestras del raster (16 M muestras, ~520 MB de G-buffer): por encima se reducen sx/sy. */
+#define AE_MAX_RASTER_SAMPLES (16 * 1024 * 1024)
+
 /* ----------------------------------------------------------------------
  * Fuente y glifos (ae_glyph.c)
  * ---------------------------------------------------------------------- */
@@ -114,12 +136,20 @@ struct ae_context {
     float* nrm;                       /* rw*rh*3, normal en espacio mundo */
     char* hint;                       /* rw*rh, glifo forzado por material */
 
-    /* celdas resueltas + capa de texto */
+    /* celdas resueltas (3D -> ASCII) */
     ae_cell* cells;                   /* cols*rows */
     float* cell_depth;
-    char* prev_glyph;                 /* glifo resuelto del frame anterior (0 = sin historia) */
+    /* historia temporal: prev_glyph = frame anterior (lectura), next_glyph = este frame (escritura).
+     * Se intercambian en ae_begin_frame, asi re-resolver varias veces en un frame es coherente. */
+    char* prev_glyph;                 /* glifo | 0x80 si salio de aristas (0 = sin historia) */
+    char* next_glyph;
+    int history_written;
     int history_reset;                /* 1 = olvidar la historia en el proximo resolve */
-    int resolved;
+    int resolved;                     /* 0 = el G-buffer cambio desde el ultimo resolve */
+    /* capa de texto (HUD): independiente del 3D, se aplica encima al final */
+    ae_cell* overlay;                 /* cols*rows */
+    uint8_t* overlay_flags;           /* bit 0 = hay caracter, bit 1 = hay fondo */
+    int overlay_used, overlay_applied;
     int raster_cap, cell_cap;
 
     ae_font font;
@@ -160,6 +190,8 @@ struct ae_context {
     double t0, now, last_frame;
     float dt;
     double fps_timer; int fps_frames;
+    double raster_acc;                /* segundos de raster reales en este frame */
+    long frame_count;
     ae_stats stats;
     char* text_tmp;
 };
@@ -171,6 +203,7 @@ void ae__compute_grid(ae_grid_mode mode, int win_w, int win_h, int cw, int ch,
 void ae__clear_raster(ae_context* ctx);              /* ae_raster.c */
 void ae__resolve(ae_context* ctx);                   /* ae_resolve.c */
 void ae__ensure_resolved(ae_context* ctx);
+void ae__finalize_cells(ae_context* ctx);            /* resolve si hace falta + capa de texto encima */
 void ae__compose(ae_context* ctx);                   /* ae_present.c */
 void ae__invalidate_present_maps(ae_context* ctx);
 ae_rgb8 ae__to_rgb8(ae_color c);

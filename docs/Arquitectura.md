@@ -22,7 +22,7 @@ flowchart TB
 ```
 
 ## Principios de diseño
-1. **El carácter es el píxel**: nada se dibuja fuera de la rejilla; incluso el HUD son celdas. Así el ASCII en pantalla *es* el estado del motor (exportable con `ae_frame_to_text`).
+1. **El carácter es el píxel**: nada se dibuja fuera de la rejilla; incluso el HUD son celdas (en una capa de texto propia que se pone encima del 3D al final del frame). Así el ASCII en pantalla *es* el estado del motor (exportable con `ae_frame_to_text`).
 2. **Medir, no suponer**: la rampa de densidad, el vector de forma y el ángulo de `/ \ | -` se miden sobre la fuente realmente rasterizada al tamaño elegido. Cambiar de fuente cambia la elección de letras de forma coherente. Ver [[Seleccion de glifos]].
 3. **Super‑muestreo por celda**: cada celda recibe `sx × sy` muestras de raster (por defecto 4×8) → hay información de forma dentro de la celda, no solo brillo.
 4. **Sin huecos**: la rejilla siempre se estira a toda la ventana con escala fraccional. Ver [[Ventana y escalado]].

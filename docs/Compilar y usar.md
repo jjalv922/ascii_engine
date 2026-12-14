@@ -38,7 +38,7 @@ target_link_libraries(mi_juego PRIVATE ascii_engine)
 **Con FetchContent** (descarga una versión etiquetada):
 ```cmake
 include(FetchContent)
-FetchContent_Declare(ascii_engine GIT_REPOSITORY https://github.com/jjalv922/ascii_engine.git GIT_TAG v0.1.0)
+FetchContent_Declare(ascii_engine GIT_REPOSITORY https://github.com/jjalv922/ascii_engine.git GIT_TAG v0.1.1)
 FetchContent_MakeAvailable(ascii_engine)
 target_link_libraries(mi_juego PRIVATE ascii_engine)
 ```

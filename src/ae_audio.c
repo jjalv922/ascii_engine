@@ -323,7 +323,9 @@ static ae_voice start_voice(ae_context* ctx, ae_sound* snd, float vol, float pan
     if (a->gen == 0) a->gen = 1;
     a->v[slot].snd = snd;
     a->v[slot].pos = 0.0;
-    a->v[slot].vol = vol; a->v[slot].pan = ae_clampf(pan, -1, 1); a->v[slot].pitch = pitch > 0.01f ? pitch : 0.01f;
+    a->v[slot].vol = ae__finite(vol) && vol > 0.0f ? vol : 0.0f; /* negativo o NaN = silencio */
+    a->v[slot].pan = ae__finite(pan) ? ae_clampf(pan, -1, 1) : 0.0f;
+    a->v[slot].pitch = ae__finite(pitch) && pitch > 0.01f ? pitch : 0.01f;
     a->v[slot].loop = loop; a->v[slot].spatial = spatial; a->v[slot].p = p;
     a->v[slot].gl = -1.0f; a->v[slot].gr = -1.0f; /* sin rampa en el primer bloque */
     a->v[slot].gen = a->gen;
@@ -369,7 +371,11 @@ void ae_voice_set(ae_context* ctx, ae_voice id, float volume, float pan, float p
     if (!ctx || !ctx->audio) return;
     lock(ctx->audio);
     v = find_voice(ctx->audio, id);
-    if (v) { v->vol = volume; v->pan = ae_clampf(pan, -1, 1); v->pitch = pitch > 0.01f ? pitch : 0.01f; }
+    if (v) {
+        v->vol = ae__finite(volume) && volume > 0.0f ? volume : 0.0f;
+        v->pan = ae__finite(pan) ? ae_clampf(pan, -1, 1) : 0.0f;
+        v->pitch = ae__finite(pitch) && pitch > 0.01f ? pitch : 0.01f;
+    }
     unlock(ctx->audio);
 }
 

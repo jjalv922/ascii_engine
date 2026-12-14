@@ -2,6 +2,9 @@
  * Copyright 2026 jjalv922 - ASCII Engine (https://github.com/jjalv922/ascii_engine) */
 /*
  * ae_ui.c - Capa de texto/HUD sobre la rejilla, texto gigante y captura del frame.
+ *
+ * El texto se escribe en una capa propia (overlay), no en las celdas del 3D: asi el 3D dibujado
+ * despues de un ae_print sigue apareciendo. La capa se aplica encima al final (ae__finalize_cells).
  */
 #include "ae_internal.h"
 #include <stdarg.h>
@@ -10,25 +13,44 @@
 int ae_cols(ae_context* ctx) { return ctx->cols; }
 int ae_rows(ae_context* ctx) { return ctx->rows; }
 
+void ae__finalize_cells(ae_context* ctx)
+{
+    int i, n;
+    ae__ensure_resolved(ctx);
+    if (ctx->overlay_applied) return;
+    ctx->overlay_applied = 1;
+    if (!ctx->overlay_used) return;
+    n = ctx->cols * ctx->rows;
+    for (i = 0; i < n; ++i) {
+        const uint8_t f = ctx->overlay_flags[i];
+        if (!f) continue;
+        ctx->cells[i].ch = ctx->overlay[i].ch;
+        ctx->cells[i].fg = ctx->overlay[i].fg;
+        if (f & 2) ctx->cells[i].bg = ctx->overlay[i].bg;
+    }
+}
+
 ae_cell ae_get_cell(ae_context* ctx, int x, int y)
 {
     ae_cell empty;
     memset(&empty, 0, sizeof(empty));
     empty.ch = ' ';
     if (x < 0 || y < 0 || x >= ctx->cols || y >= ctx->rows) return empty;
-    ae__ensure_resolved(ctx);
+    ae__finalize_cells(ctx);
     return ctx->cells[y * ctx->cols + x];
 }
 
 void ae_put_char(ae_context* ctx, int x, int y, char ch, ae_color fg, ae_color bg)
 {
-    ae_cell* c;
+    int i;
     if (x < 0 || y < 0 || x >= ctx->cols || y >= ctx->rows) return;
-    ae__ensure_resolved(ctx);
-    c = &ctx->cells[y * ctx->cols + x];
-    c->ch = ch;
-    c->fg = ae__to_rgb8(fg);
-    if (bg.a > 0.0f) c->bg = ae__to_rgb8(bg);
+    i = y * ctx->cols + x;
+    ctx->overlay[i].ch = ch;
+    ctx->overlay[i].fg = ae__to_rgb8(fg);
+    ctx->overlay_flags[i] |= 1;
+    if (bg.a > 0.0f) { ctx->overlay[i].bg = ae__to_rgb8(bg); ctx->overlay_flags[i] |= 2; }
+    ctx->overlay_used = 1;
+    ctx->overlay_applied = 0;
 }
 
 void ae_print(ae_context* ctx, int x, int y, ae_color fg, const char* text)
@@ -164,7 +186,7 @@ int ae_frame_to_text(ae_context* ctx, char* buf, int size)
 {
     int need = ctx->rows * (ctx->cols + 1) + 1, x, y, k = 0;
     if (!buf || size < need) return need;
-    ae__ensure_resolved(ctx);
+    ae__finalize_cells(ctx);
     for (y = 0; y < ctx->rows; ++y) {
         for (x = 0; x < ctx->cols; ++x) {
             char c = ctx->cells[y * ctx->cols + x].ch;
@@ -181,7 +203,7 @@ int ae_save_frame_text(ae_context* ctx, const char* path, int ansi)
     FILE* f = fopen(path, "wb");
     int x, y;
     if (!f) return 0;
-    ae__ensure_resolved(ctx);
+    ae__finalize_cells(ctx);
     for (y = 0; y < ctx->rows; ++y) {
         int lr = -1, lg = -1, lb = -1;
         for (x = 0; x < ctx->cols; ++x) {

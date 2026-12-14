@@ -13,7 +13,7 @@ ctest --test-dir build -C Release
 ```
 Las capturas (`snapshot_*.txt`, `snapshot_escena.bmp`) quedan en `build/tests/` para inspección visual.
 
-## Qué se comprueba (33 tests, 356 comprobaciones)
+## Qué se comprueba (43 tests, 398 comprobaciones)
 | Área | Tests |
 |---|---|
 | Matemáticas | versión (macros = cadena = librería), inversa (50 TRS), cuaternión vs matriz, slerp, look‑at, perspectiva near→−1 far→+1 |
@@ -25,15 +25,16 @@ Las capturas (`snapshot_*.txt`, `snapshot_escena.bmp`) quedan en `build/tests/` 
 | Audio | silencio, synth (duración exacta), fin de voz, pan, **40 voces saturando → limitador en [−1,1]**, robo de voces, destruir sonido sonando, ids inválidos, 3D (derecha más fuerte, fuera de rango mudo), WAV 8/16/float, truncado/cabecera/6 canales rechazados, tracker (suena, termina, errores de sintaxis) |
 | Input | down/pressed/released, flanco de un frame, pulsación sub‑frame, celda de ratón, desborde de texto, soltar todo |
 | Robustez | **fuzz** 3000 iteraciones de OBJ/tracker/WAV aleatorios, punteros NULL, 300 frames con redimensiones, cambios de fuente y sub‑muestras |
+| Auditoría 0.1.1 | 3D dibujado después del texto, NaN en todas las entradas (forma y densidad), orientación de polígonos recortados, cámara vertical, cámara degenerada, normales con índices malos, BMP gigante, `dt` del primer frame, volumen negativo, rejilla enorme limitada. Ver [[Auditoria 0.1.1]] |
 | C++ | `unique_ptr` con deleters, operadores, `ae_printf` con `std::string` |
 | Rendimiento | benchmark 3 configuraciones + A/B con y sin histéresis |
 
 ## Resultados (2026‑12‑14)
 | Configuración | Resultado |
 |---|---|
-| MSVC (VS Build Tools, toolset 14.51) Release, /W4 /WX | **356/356 OK**, 0 warnings |
-| MSVC Debug + **AddressSanitizer** | **356/356 OK**, sin errores de memoria |
-| GCC 4.9 `-std=c99 -pedantic -Wall -Wextra -Wshadow` + G++ C++14, plataforma nula | **352/352 OK**, 0 warnings (ángulos omitidos: fuente sintética) |
+| MSVC (VS Build Tools, toolset 14.51) Release, /W4 /WX | **398/398 OK** (406 con benchmark), 0 warnings |
+| MSVC Debug + **AddressSanitizer** | **398/398 OK**, sin errores de memoria |
+| GCC 4.9 `-std=c99 -pedantic -Wall -Wextra -Wshadow` + G++ C++14, plataforma nula | **394/394 OK**, 0 warnings (ángulos omitidos: fuente sintética) |
 | `void_runner --smoke` (ventana, audio, input inyectado reales) | sale con 0, captura correcta |
 
 ## Rendimiento
@@ -47,6 +48,8 @@ CPU un hilo, 60 cubos + toro de 2304 triángulos (~1400 tras culling):
 
 Fila A/B en la misma ejecución (1280×720, 4×8): **5.70 ms con histéresis frente a 5.66 ms sin ella** (176 vs 177 fps) → coste despreciable.
 
+0.1.1 frente a 0.1.0 en la misma máquina (con carga, 3 rondas alternas): 15.96/16.09/11.47 ms frente a 15.25/16.12/11.15 ms → sin diferencia medible. Desde 0.1.1 `raster_ms` mide solo el tiempo dentro de `ae_draw_*` (antes incluía la lógica del juego).
+
 ## Errores encontrados y corregidos gracias a las pruebas
 - Triángulos degenerados en los polos de la esfera (condición invertida).
 - Falsas aristas en suelos rasantes → cambio a laplaciano de 1/z (+ test de regresión).
@@ -55,6 +58,8 @@ Fila A/B en la misma ejecución (1280×720, 4×8): **5.70 ms con histéresis fre
 - `ae_sound_synth(NULL, NULL)` desreferenciaba NULL.
 - `ae_set_font` sin rasterizador fallaba → fuente sintética como respaldo completo.
 - Primera versión de la histéresis rompía el determinismo de aristas: una celda de forma que daba `-` se trataba como arista en el frame siguiente → la historia guarda ahora un bit "vino de aristas".
+- Auditoría 0.1.1: 13 fallos del motor (lectura y escritura fuera de memoria con NaN, índices malos y BMP gigantes, 3D tras el texto invisible…) → ver [[Auditoria 0.1.1]].
+- El test de NaN pasaba en Debug y fallaba en Release: con `/fp:fast` la comprobación `v - v == 0` se optimiza → detección de NaN por bits.
 
 ## Pendiente
 CI automático, tests de imagen "golden" con tolerancia, fuzzing con libFuzzer, cobertura. Ver [[Roadmap - Mejoras#Calidad y herramientas]].

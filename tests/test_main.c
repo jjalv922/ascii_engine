@@ -42,6 +42,7 @@ int main(int argc, char** argv)
     printf("[audio]\n");        run_audio_tests();
     printf("[input]\n");        run_input_tests();
     printf("[robustez]\n");     run_robustness_tests();
+    printf("[auditoria 0.1.1]\n"); run_audit_tests();
     printf("[c++]\n");          run_cpp_tests();
     if (perf) { printf("[rendimiento]\n"); run_perf_tests(); }
     printf("\n%d comprobaciones, %d fallos\n", g_checks, g_failures);

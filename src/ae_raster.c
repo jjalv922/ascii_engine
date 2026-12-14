@@ -179,8 +179,8 @@ static void raster_triangle(ae_context* ctx, const shade_ctx* sc, const svert* p
     float inv_area, e0r, e1r, e2r, e0dx, e1dx, e2dx, e0dy, e1dy, e2dy, px, py;
     const int rw = ctx->rw;
     char glyph = sc->mat->glyph;
-    if (area == 0.0f) return;
     if (area < 0.0f) { b = p2; c = p1; area = -area; }
+    if (!(area > 0.0f) || !ae__finite(area)) return; /* degenerado o NaN */
     inv_area = 1.0f / area;
 
     minx = (int)floorf(ae_minf(a->x, ae_minf(b->x, c->x)));
@@ -247,11 +247,23 @@ static void draw_clip_triangle(ae_context* ctx, const shade_ctx* sc, const rvert
     poly[0] = *v0; poly[1] = *v1; poly[2] = *v2;
     if (!inside) n = clip_polygon(poly, n, tmp);
     if (n < 3) return;
-    for (i = 0; i < n; ++i) to_screen(ctx, &poly[i], &s[i]);
+    for (i = 0; i < n; ++i) {
+        to_screen(ctx, &poly[i], &s[i]);
+        if (!ae__finite(s[i].x) || !ae__finite(s[i].y) || !ae__finite(s[i].z)) return; /* NaN / inf */
+    }
     {
-        /* orientacion: en pantalla (y hacia abajo) las caras frontales CCW tienen area < 0 */
-        float area = (s[1].x - s[0].x) * (s[2].y - s[0].y) - (s[1].y - s[0].y) * (s[2].x - s[0].x);
-        int back = area > 0.0f;
+        /* orientacion: en pantalla (y hacia abajo) las caras frontales CCW tienen area < 0.
+         * Se usa el area de TODO el poligono recortado: sus 3 primeros vertices pueden coincidir
+         * (un vertice justo sobre un plano de recorte se duplica) y dar area 0. */
+        float area = 0.0f;
+        int back;
+        for (i = 0; i < n; ++i) {
+            const svert* sa = &s[i];
+            const svert* sb = &s[(i + 1) % n];
+            area += sa->x * sb->y - sb->x * sa->y;
+        }
+        if (area == 0.0f) return;
+        back = area > 0.0f;
         if (back && !sc->mat->double_sided) return;
         for (i = 1; i + 1 < n; ++i) raster_triangle(ctx, sc, &s[0], &s[i], &s[i + 1], back);
     }
@@ -294,10 +306,13 @@ static void draw_indexed(ae_context* ctx, const ae_vertex* verts, int nv, const 
     rvert* tv;
     int i;
     ae_material defm;
+    double t0;
     if (!ctx || !verts || nv <= 0 || ctx->rw <= 0) return;
     if (!mat) { defm = ae_default_material(); mat = &defm; }
     tv = scratch(ctx, nv);
     if (!tv) return;
+    t0 = ae__plat_time();
+    ctx->resolved = 0; /* el G-buffer cambia: las celdas se recalcularan al consultarlas */
     transform_vertices(ctx, verts, nv, model, tv);
     setup_shade(ctx, &sc, mat);
     if (idx) {
@@ -309,6 +324,7 @@ static void draw_indexed(ae_context* ctx, const ae_vertex* verts, int nv, const 
     } else {
         for (i = 0; i + 2 < nv; i += 3) draw_clip_triangle(ctx, &sc, &tv[i], &tv[i + 1], &tv[i + 2]);
     }
+    ctx->raster_acc += ae__plat_time() - t0;
 }
 
 void ae_draw_mesh(ae_context* ctx, const ae_mesh* mesh, ae_mat4 model, const ae_material* mat)
@@ -334,6 +350,8 @@ void ae_draw_line3d(ae_context* ctx, ae_vec3 pa, ae_vec3 pb, ae_color color)
     ae_vec4 b = ae_mat4_mul_v4(ctx->viewproj, ae_v4(pb.x, pb.y, pb.z, 1.0f));
     float t0 = 0.0f, t1 = 1.0f, x0, y0, z0, x1, y1, z1, dx, dy, steps, i;
     int p;
+    if (!ae__finite(a.x + a.y + a.z + a.w) || !ae__finite(b.x + b.y + b.z + b.w)) return;
+    ctx->resolved = 0;
     for (p = 0; p < 6; ++p) {
         float da, db, t;
         switch (p) {
@@ -378,8 +396,10 @@ void ae_draw_glyph3d(ae_context* ctx, ae_vec3 p, char ch, ae_color color)
     ae_vec4 c = ae_mat4_mul_v4(ctx->viewproj, ae_v4(p.x, p.y, p.z, 1.0f));
     ae__sprite* s;
     float z;
-    if (c.w <= 1e-6f) return;
-    if (c.x < -c.w || c.x > c.w || c.y < -c.w || c.y > c.w || c.z < -c.w || c.z > c.w) return;
+    if (!ae__finite(c.x) || !ae__finite(c.y) || !ae__finite(c.z) || !ae__finite(c.w) || !(c.w > 1e-6f)) return;
+    /* escrito en positivo para que un NaN tambien se descarte */
+    if (!(c.x >= -c.w && c.x <= c.w && c.y >= -c.w && c.y <= c.w && c.z >= -c.w && c.z <= c.w)) return;
+    ctx->resolved = 0;
     z = c.z / c.w * 0.5f + 0.5f;
     if (ctx->nsprites >= ctx->sprite_cap) {
         int cap = ctx->sprite_cap ? ctx->sprite_cap * 2 : 256;

@@ -62,6 +62,8 @@ ae_color ae_texture_sample(const ae_texture* t, float u, float v)
 {
     float fx, fy;
     if (!t) return ae_rgb(1, 1, 1);
+    if (!ae__finite(u)) u = 0.0f; /* NaN o infinito */
+    if (!ae__finite(v)) v = 0.0f;
     u -= floorf(u);
     v -= floorf(v);
     fx = u * t->w;
@@ -86,17 +88,19 @@ ae_texture* ae_texture_load_bmp(const char* path)
     ae_texture* t = NULL;
     uint8_t* row = NULL;
     int w, h, bpp, flip, stride, x, y;
-    uint32_t off;
+    uint32_t off, uw, uh;
     if (!f) { ae__set_error("no se pudo abrir '%s'", path); return NULL; }
     if (fread(hdr, 1, 54, f) != 54 || hdr[0] != 'B' || hdr[1] != 'M') goto fail;
     off = rd32(hdr + 10);
-    w = (int)rd32(hdr + 18);
-    h = (int)rd32(hdr + 22);
+    uw = rd32(hdr + 18);
+    uh = rd32(hdr + 22);
     bpp = rd16(hdr + 28);
     if (rd32(hdr + 30) != 0 && rd32(hdr + 30) != 3) goto fail; /* solo BI_RGB / BITFIELDS */
-    if ((bpp != 24 && bpp != 32) || w <= 0 || h == 0) goto fail;
-    flip = h > 0;
-    if (h < 0) h = -h;
+    /* el alto es con signo (negativo = de arriba abajo); limites para que w*bpp y w*h no desborden */
+    flip = (uh & 0x80000000u) == 0;
+    if (!flip) uh = 0u - uh;
+    if ((bpp != 24 && bpp != 32) || uw == 0 || uh == 0 || uw > 32768u || uh > 32768u) goto fail;
+    w = (int)uw; h = (int)uh;
     stride = ((w * bpp / 8) + 3) & ~3;
     t = ae_texture_create(w, h, NULL);
     row = (uint8_t*)malloc((size_t)stride);

@@ -10,8 +10,9 @@
  *     ae_begin_frame(ctx);                 // eventos, input, tiempo, limpiar buffers
  *     ae_set_camera(ctx, &cam);
  *     ae_draw_mesh(ctx, mesh, model, &mat); // 3D -> buffer de sub-muestras
- *     ae_print(ctx, 1, 1, color, "HUD");   // capa de texto (resuelve el 3D a ASCII)
- *     ae_end_frame(ctx);                   // compone glifos estirados a la ventana
+ *     ae_print(ctx, 1, 1, color, "HUD");   // capa de texto, siempre encima del 3D
+ *     ae_end_frame(ctx);                   // 3D -> ASCII, texto encima, glifos estirados a la ventana
+ * El orden entre 3D y texto dentro del frame es libre (desde 0.1.1).
  */
 #ifndef AE_H
 #define AE_H
@@ -27,8 +28,8 @@ extern "C" {
 /* Version (SemVer). UNICA fuente de verdad: CMake la lee de aqui. Ver CHANGELOG.md y docs/Versiones.md */
 #define AE_VERSION_MAJOR 0
 #define AE_VERSION_MINOR 1
-#define AE_VERSION_PATCH 0
-#define AE_VERSION_STRING "0.1.0"
+#define AE_VERSION_PATCH 1
+#define AE_VERSION_STRING "0.1.1"
 #define AE_VERSION_NUMBER (AE_VERSION_MAJOR * 10000 + AE_VERSION_MINOR * 100 + AE_VERSION_PATCH)
 
 /* Version de la libreria enlazada (puede diferir de la cabecera si se mezclan builds) */
@@ -246,7 +247,9 @@ void ae_draw_glyph3d(ae_context* ctx, ae_vec3 p, char ch, ae_color color);
 void ae_draw_text3d(ae_context* ctx, ae_vec3 p, const char* text, ae_color color);
 
 /* ======================================================================
- *  Capa de texto / HUD (coordenadas en celdas). Se dibuja encima del 3D.
+ *  Capa de texto / HUD (coordenadas en celdas). Se dibuja encima del 3D, en cualquier orden:
+ *  el texto vive en su propia capa y se borra en cada ae_begin_frame.
+ *  ae_get_cell devuelve la celda final (3D resuelto + texto encima).
  * ====================================================================== */
 typedef struct ae_rgb8 { uint8_t r, g, b; } ae_rgb8;
 typedef struct ae_cell { char ch; ae_rgb8 fg, bg; } ae_cell;

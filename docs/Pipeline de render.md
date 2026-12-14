@@ -14,7 +14,7 @@ flowchart LR
     F -->|Blinn-Phong + niebla + textura| G[(G-buffer<br/>color · z · normal · glifo)]
     G -->|por celda| R[Resolve]
     R --> CELL[(Celdas: char · fg · bg)]
-    CELL -->|HUD| CELL
+    HUD[(Capa de texto)] -->|encima| CELL
     CELL -->|atlas de fuente estirado| FB[Píxeles de ventana]
 ```
 
@@ -35,6 +35,9 @@ flowchart LR
 Por cada sub‑muestra: `rgb` (float), `depth` (0..1), `nrm` (normal mundo), `hint` (glifo forzado del material). Tamaño `cols·sx × rows·sy`.
 
 ## 5. Resolve → ver [[Seleccion de glifos]]
+
+## 5b. Capa de texto
+El HUD (`ae_print`, cajas, texto gigante) no toca las celdas del 3D: escribe en una capa propia que se vacía en `ae_begin_frame` y se aplica encima tras el resolve (`ae__finalize_cells`). Dibujar 3D después del texto, o consultar `ae_get_cell` a mitad de frame y seguir dibujando, funciona: cada `ae_draw_*` marca el G‑buffer como cambiado y la siguiente lectura vuelve a resolver (desde 0.1.1).
 
 ## 6. Extras 3D
 - `ae_draw_line3d`: recorte Liang‑Barsky homogéneo + DDA con test de profundidad. Las líneas dejan normal 0 → el detector de aristas las convierte en `| / - \` orientados.

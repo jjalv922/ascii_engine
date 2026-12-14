@@ -9,7 +9,7 @@ Leer esto en vez del código. Volver a [[00 Inicio]].
 Librería estática C99 (`ascii_engine`), API `ae_*` en `include/ae/ae.h`, math header‑only en `ae_math.h`. Windows real (Win32/GDI/waveOut/XInput); otras plataformas solo headless (`src/platform/ae_platform_null.c`). Compila con CMake (VS 2026 Build Tools detectado por defecto).
 
 ## Flujo de un frame
-`ae_begin_frame` (tiempo, eventos, mandos, re‑layout si cambió ventana/fuente, limpiar raster) → `ae_draw_*` (raster a sub‑muestras) → primera llamada de HUD o `ae_end_frame` dispara **resolve** (sub‑muestras→celdas) → HUD escribe en celdas → `ae_end_frame` compone glifos estirados y presenta. **El 3D dibujado después de un `ae_print` del mismo frame no se ve.**
+`ae_begin_frame` (tiempo, eventos, mandos, re‑layout si cambió ventana/fuente, intercambio de historia, vaciar capa de texto, limpiar raster) → `ae_draw_*` (raster a sub‑muestras, marcan `resolved = 0`) y HUD (`ae_print`…, escribe en la **capa de texto** `overlay`), en cualquier orden → `ae_end_frame` llama a `ae__finalize_cells`: **resolve** (sub‑muestras→celdas) si hace falta + texto encima → compone glifos estirados y presenta. `ae_get_cell` y las capturas también pasan por `ae__finalize_cells`.
 
 ## Ficheros clave
 | Fichero | Responsabilidad |
@@ -32,7 +32,10 @@ Librería estática C99 (`ascii_engine`), API `ae_*` en `include/ae/ae.h`, math 
 - La LUT de forma se evalúa en el **centro del cubo cuantizado** → determinista (test lo verifica).
 - `ae_font` se normaliza sobre el charset activo; cambiar charset/fuente resetea LUT.
 - Charset restringido también limita los glifos de arista; el glifo de material (`ae_material.glyph`) es explícito y no se filtra.
-- `ctx->prev_glyph` (por celda) = glifo del frame anterior | bit 7 si salió de la ruta de aristas. Todo cambio que invalide las celdas (fuente, charset, modo de glifo, cols/rows) debe poner `ctx->history_reset = 1`.
+- `ctx->prev_glyph` (por celda, solo lectura en el frame) = glifo del frame anterior | bit 7 si salió de la ruta de aristas; el resolve escribe en `next_glyph` y `ae_begin_frame` los intercambia. Todo cambio que invalide las celdas (fuente, charset, modo de glifo, cols/rows) debe poner `ctx->history_reset = 1`.
+- Todo lo que cambie el G‑buffer debe poner `ctx->resolved = 0`; todo lo que lea celdas finales debe llamar a `ae__finalize_cells` (no a `ae__ensure_resolved`).
+- **NaN**: usar `ae__sat` / `ae__finite` (por bits), nunca `ae_clampf` ni `x != x` antes de convertir a índice: la librería compila con `/fp:fast`.
+- Reservas del layout "todo o nada"; muestras del raster limitadas a `AE_MAX_RASTER_SAMPLES` (`ctx->sx/sy` efectivos pueden ser menores que `cfg.subsamples_*`).
 - Audio: todo acceso a voces/música bajo mutex; `ae_audio_render` solo sin dispositivo (headless).
 - Warnings = errores (/W4 /WX, ‑Wall ‑Wextra ‑Werror).
 
@@ -44,6 +47,8 @@ Librería estática C99 (`ascii_engine`), API `ae_*` en `include/ae/ae.h`, math 
 
 ## Trampas conocidas
 - `wb` ya existe en resolve (acumulador de color): no reutilizar el nombre (C4456).
+- Con `/fp:fast` (Release MSVC) `v - v == 0` y `v != v` no detectan NaN: los tests de NaN pasaban en Debug y fallaban en Release.
+- Códigos de tecla: `'['`/`']'` en ASCII son VK_LWIN/VK_APPS; usar `0xDB`/`0xDD`.
 - Los tests de render que comparan dos frames deben crear contexto nuevo o usar `ae_set_temporal_stability(ctx, 0)`: la histéresis hace que el 2.º frame dependa del 1.º.
 - MSVC en C exige inicializar `static const` (C4132).
 - Consolas 16 px → celda 8×16; `ae__compute_grid` redondea (no trunca).

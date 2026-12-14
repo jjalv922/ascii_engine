@@ -33,7 +33,7 @@ u = (x + 0.5) · cols / W     celda = floor(u)     local = (u − celda) · cw �
 - El glifo se muestrea del atlas con **interpolación bilineal** (o nearest si `smooth_glyphs=0`), así una letra de 8×16 se estira a 8.4×16.9 sin bordes.
 
 ## Durante el arrastre de redimensionado
-Windows bloquea el bucle dentro del modal de redimensionado; `WM_PAINT` re‑estira el **último frame** con `StretchDIBits` al nuevo tamaño, así tampoco hay huecos mientras arrastras. Al soltar, el siguiente frame recalcula la rejilla.
+Windows bloquea el bucle dentro del modal de redimensionado; `WM_PAINT` re‑estira el **último frame** con `StretchDIBits` al nuevo tamaño, así tampoco hay huecos mientras arrastras. Se lee el framebuffer actual del contexto (`ctx->fb`) en ese momento, nunca un puntero guardado (podía quedar colgando, ver [[Auditoria 0.1.1]]). Al soltar, el siguiente frame recalcula la rejilla.
 
 ## Otros detalles
 - `SetProcessDPIAware` → píxeles reales en pantallas HiDPI.

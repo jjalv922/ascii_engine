@@ -129,9 +129,9 @@ void ae__enhance_contrast(float* v, int n, float exponent)
 {
     float m = 0.0f; int i;
     if (exponent <= 1.0001f) return;
-    for (i = 0; i < n; ++i) m = ae_maxf(m, v[i]);
+    for (i = 0; i < n; ++i) m = ae_maxf(m, ae__sat(v[i]));
     if (m <= 1e-6f) return;
-    for (i = 0; i < n; ++i) v[i] = m * powf(ae_clampf(v[i] / m, 0.0f, 1.0f), exponent);
+    for (i = 0; i < n; ++i) v[i] = m * powf(ae__sat(v[i] / m), exponent);
 }
 
 static int match_index(const ae_font* f, const float* v)
@@ -157,7 +157,7 @@ char ae__match_shape(ae_font* f, const float features[AE_SHAPE_DIM])
     int r, key = 0;
     float q[AE_SHAPE_DIM];
     for (r = AE_SHAPE_DIM - 1; r >= 0; --r) {
-        int l = (int)(ae_clampf(features[r], 0.0f, 1.0f) * (AE_SHAPE_LEVELS - 1) + 0.5f);
+        int l = (int)(ae__sat(features[r]) * (AE_SHAPE_LEVELS - 1) + 0.5f); /* NaN -> 0: indice siempre valido */
         q[r] = l / (float)(AE_SHAPE_LEVELS - 1);
         key = key * AE_SHAPE_LEVELS + l;
     }
@@ -167,7 +167,7 @@ char ae__match_shape(ae_font* f, const float features[AE_SHAPE_DIM])
 
 char ae__match_density(const ae_font* f, float lum)
 {
-    int i = (int)(ae_clampf(lum, 0.0f, 1.0f) * 255.0f + 0.5f);
+    int i = (int)(ae__sat(lum) * 255.0f + 0.5f);
     return (char)(AE_GLYPH_FIRST + f->density_lut[i]);
 }
 

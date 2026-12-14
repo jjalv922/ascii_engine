@@ -22,9 +22,9 @@ const char* ae_last_error(void) { return g_error; }
 ae_rgb8 ae__to_rgb8(ae_color c)
 {
     ae_rgb8 r;
-    r.r = (uint8_t)(ae_clampf(c.r, 0.0f, 1.0f) * 255.0f + 0.5f);
-    r.g = (uint8_t)(ae_clampf(c.g, 0.0f, 1.0f) * 255.0f + 0.5f);
-    r.b = (uint8_t)(ae_clampf(c.b, 0.0f, 1.0f) * 255.0f + 0.5f);
+    r.r = (uint8_t)(ae__sat(c.r) * 255.0f + 0.5f);
+    r.g = (uint8_t)(ae__sat(c.g) * 255.0f + 0.5f);
+    r.b = (uint8_t)(ae__sat(c.b) * 255.0f + 0.5f);
     return r;
 }
 
@@ -120,45 +120,93 @@ static void update_projection(ae_context* ctx)
     if (!ctx->custom_vp) {
         const ae_camera* c = &ctx->camera;
         float aspect = (float)ctx->win_w / (float)(ctx->win_h > 0 ? ctx->win_h : 1);
+        /* parametros invalidos (near <= 0, far <= near, fov fuera de (0,180)) dejarian la pantalla
+         * vacia o con NaN: se corrigen a valores utilizables */
+        float zn = ae__finite(c->near_plane) && c->near_plane > 1e-4f ? c->near_plane : 0.01f;
+        float zf = ae__finite(c->far_plane) && c->far_plane > zn * 1.001f ? c->far_plane : zn * 2000.0f;
+        float fov = !ae__finite(c->fov_y) ? 60.0f :
+                    c->fov_y >= 1.0f ? (c->fov_y <= 179.0f ? c->fov_y : 179.0f) : (c->fov_y > 0.0f ? 1.0f : 60.0f);
         ctx->view = ae_mat4_look_at(c->position, c->target, c->up);
-        ctx->proj = ae_mat4_perspective(ae_radians(c->fov_y), aspect, c->near_plane, c->far_plane);
+        ctx->proj = ae_mat4_perspective(ae_radians(fov), aspect, zn, zf);
         ctx->eye = c->position;
-        ctx->znear = c->near_plane; ctx->zfar = c->far_plane;
+        ctx->znear = zn; ctx->zfar = zf;
     }
     ctx->viewproj = ae_mat4_mul(ctx->proj, ctx->view);
 }
 
+/* Reserva los buffers del raster para npx muestras. Todo o nada: si algo falla, no toca nada. */
+static int alloc_raster(ae_context* ctx, size_t npx)
+{
+    float *rgb, *nrm, *depth, *lin;
+    char* hint;
+    if (npx <= (size_t)ctx->raster_cap) return 1;
+    rgb = (float*)malloc(npx * 3 * sizeof(float));
+    nrm = (float*)malloc(npx * 3 * sizeof(float));
+    depth = (float*)malloc(npx * sizeof(float));
+    lin = (float*)malloc(npx * sizeof(float));
+    hint = (char*)malloc(npx);
+    if (!rgb || !nrm || !depth || !lin || !hint) {
+        free(rgb); free(nrm); free(depth); free(lin); free(hint);
+        return 0;
+    }
+    free(ctx->rgb); free(ctx->depth); free(ctx->nrm); free(ctx->hint); free(ctx->lin);
+    ctx->rgb = rgb; ctx->nrm = nrm; ctx->depth = depth; ctx->lin = lin; ctx->hint = hint;
+    ctx->raster_cap = (int)npx;
+    return 1;
+}
+
+static int alloc_cells(ae_context* ctx, size_t ncell)
+{
+    ae_cell *cells, *overlay;
+    float* cdepth;
+    char *ha, *hb;
+    uint8_t* oflags;
+    if (ncell <= (size_t)ctx->cell_cap) return 1;
+    cells = (ae_cell*)calloc(ncell, sizeof(ae_cell));
+    overlay = (ae_cell*)calloc(ncell, sizeof(ae_cell));
+    cdepth = (float*)malloc(ncell * sizeof(float));
+    ha = (char*)calloc(ncell, 1);
+    hb = (char*)calloc(ncell, 1);
+    oflags = (uint8_t*)calloc(ncell, 1);
+    if (!cells || !overlay || !cdepth || !ha || !hb || !oflags) {
+        free(cells); free(overlay); free(cdepth); free(ha); free(hb); free(oflags);
+        return 0;
+    }
+    free(ctx->cells); free(ctx->overlay); free(ctx->cell_depth);
+    free(ctx->prev_glyph); free(ctx->next_glyph); free(ctx->overlay_flags);
+    ctx->cells = cells; ctx->overlay = overlay; ctx->cell_depth = cdepth;
+    ctx->prev_glyph = ha; ctx->next_glyph = hb; ctx->overlay_flags = oflags;
+    ctx->cell_cap = (int)ncell;
+    ctx->history_written = 0;
+    ctx->overlay_used = 0;
+    return 1;
+}
+
 void ae__layout_update(ae_context* ctx)
 {
-    int cols, rows, sx, sy, rw, rh;
-    size_t npx, ncell;
+    int cols, rows, sx, sy;
     ae__compute_grid(ctx->cfg.grid_mode, ctx->win_w, ctx->win_h, ctx->font.cw, ctx->font.ch,
                      ctx->cfg.cols, ctx->cfg.rows, &cols, &rows);
     sx = ctx->cfg.subsamples_x < 1 ? 1 : (ctx->cfg.subsamples_x > 16 ? 16 : ctx->cfg.subsamples_x);
     sy = ctx->cfg.subsamples_y < 1 ? 1 : (ctx->cfg.subsamples_y > 16 ? 16 : ctx->cfg.subsamples_y);
     ctx->cfg.subsamples_x = sx; ctx->cfg.subsamples_y = sy;
-    rw = cols * sx; rh = rows * sy;
-    npx = (size_t)rw * rh;
-    ncell = (size_t)cols * rows;
-    if ((int)npx > ctx->raster_cap) {
-        free(ctx->rgb); free(ctx->depth); free(ctx->nrm); free(ctx->hint); free(ctx->lin);
-        ctx->rgb = (float*)malloc(npx * 3 * sizeof(float));
-        ctx->nrm = (float*)malloc(npx * 3 * sizeof(float));
-        ctx->depth = (float*)malloc(npx * sizeof(float));
-        ctx->lin = (float*)malloc(npx * sizeof(float));
-        ctx->hint = (char*)malloc(npx);
-        ctx->raster_cap = (int)npx;
+    /* rejillas enormes: reducir las sub-muestras efectivas (no las pedidas) hasta caber en el limite */
+    while ((double)cols * sx * rows * sy > AE_MAX_RASTER_SAMPLES && (sx > 1 || sy > 1)) {
+        if (sy >= sx && sy > 1) --sy; else --sx;
     }
-    if ((int)ncell > ctx->cell_cap) {
-        free(ctx->cells); free(ctx->cell_depth); free(ctx->prev_glyph);
-        ctx->cells = (ae_cell*)calloc(ncell, sizeof(ae_cell));
-        ctx->cell_depth = (float*)malloc(ncell * sizeof(float));
-        ctx->prev_glyph = (char*)calloc(ncell, 1);
-        ctx->cell_cap = (int)ncell;
+    if (!alloc_cells(ctx, (size_t)cols * rows) ||
+        (!alloc_raster(ctx, (size_t)cols * sx * rows * sy) &&
+         !(sx = 1, sy = 1, alloc_raster(ctx, (size_t)cols * rows)))) {
+        /* sin memoria: conservar la rejilla anterior (sus buffers siguen siendo validos) */
+        ae__set_error("sin memoria para una rejilla de %dx%d celdas", cols, rows);
+        if (ctx->cols > 0) { ctx->layout_dirty = 0; return; }
+        cols = rows = 1; sx = sy = 1;
+        if (!alloc_cells(ctx, 1) || !alloc_raster(ctx, 1)) { ctx->quit = 1; ctx->layout_dirty = 0; return; }
     }
     if (cols != ctx->cols || rows != ctx->rows) ctx->history_reset = 1; /* las celdas ya no corresponden */
-    ctx->cols = cols; ctx->rows = rows; ctx->sx = sx; ctx->sy = sy; ctx->rw = rw; ctx->rh = rh;
+    ctx->cols = cols; ctx->rows = rows; ctx->sx = sx; ctx->sy = sy; ctx->rw = cols * sx; ctx->rh = rows * sy;
     ctx->layout_dirty = 0;
+    ctx->resolved = 0;
     ae__invalidate_present_maps(ctx);
     update_projection(ctx);
 }
@@ -237,6 +285,10 @@ ae_context* ae_create(const ae_config* cfg_in)
     ae_add_light(ctx, &sun);
 
     ae__layout_update(ctx);
+    if (!ctx->rgb || !ctx->cells) {
+        ae_destroy(ctx);
+        return NULL;
+    }
     ae__clear_raster(ctx);
 
     if (cfg.enable_audio) ctx->audio = ae__audio_create(!cfg.headless);
@@ -253,7 +305,8 @@ void ae_destroy(ae_context* ctx)
     if (ctx->plat) ae__plat_window_destroy(ctx->plat);
     ae__font_free(&ctx->font);
     free(ctx->rgb); free(ctx->depth); free(ctx->nrm); free(ctx->hint); free(ctx->lin);
-    free(ctx->cells); free(ctx->cell_depth); free(ctx->prev_glyph);
+    free(ctx->cells); free(ctx->cell_depth); free(ctx->prev_glyph); free(ctx->next_glyph);
+    free(ctx->overlay); free(ctx->overlay_flags);
     free(ctx->sprites); free(ctx->fb);
     free(ctx->map_x); free(ctx->map_y); free(ctx->frac_x); free(ctx->frac_y);
     free(ctx->vscratch); free(ctx->big_alpha); free(ctx->text_tmp);
@@ -274,10 +327,13 @@ const char* ae_version_string(void) { return AE_VERSION_STRING; }
 void ae_begin_frame(ae_context* ctx)
 {
     int i;
-    double now = ae__plat_time() - ctx->t0;
+    double now = ae__plat_time() - ctx->t0, tc;
     float dt = (float)(now - ctx->now);
     if (dt < 0.0f) dt = 0.0f;
     if (dt > 0.25f) dt = 0.25f;
+    /* el primer frame no hereda el tiempo de carga de recursos como delta */
+    if (ctx->frame_count == 0) dt = 1.0f / 60.0f;
+    ctx->frame_count++;
     ctx->dt = dt;
     ctx->now = now;
     ctx->last_frame = now;
@@ -295,7 +351,21 @@ void ae_begin_frame(ae_context* ctx)
     if (ctx->layout_dirty) ae__layout_update(ctx);
     else update_projection(ctx);
 
+    /* historia temporal: lo escrito en el frame anterior pasa a ser la referencia */
+    if (ctx->history_written) {
+        char* t = ctx->prev_glyph; ctx->prev_glyph = ctx->next_glyph; ctx->next_glyph = t;
+        ctx->history_written = 0;
+    }
+    /* capa de texto vacia */
+    if (ctx->overlay_used) {
+        memset(ctx->overlay_flags, 0, (size_t)ctx->cell_cap);
+        ctx->overlay_used = 0;
+    }
+    ctx->overlay_applied = 0;
+
+    tc = ae__plat_time();
     ae__clear_raster(ctx);
+    ctx->raster_acc = ae__plat_time() - tc;
     ctx->resolved = 0;
     ctx->nsprites = 0;
     ctx->stats.triangles = 0;
@@ -311,9 +381,9 @@ void ae_begin_frame(ae_context* ctx)
 
 void ae_end_frame(ae_context* ctx)
 {
-    double t0 = ae__plat_time(), t1, t2, t3;
-    ctx->stats.raster_ms = (float)((t0 - ctx->t0 - ctx->last_frame) * 1000.0);
-    ae__ensure_resolved(ctx);
+    double t1, t2, t3;
+    ae__finalize_cells(ctx);
+    ctx->stats.raster_ms = (float)(ctx->raster_acc * 1000.0); /* solo dibujo, sin la logica del juego */
     t1 = ae__plat_time();
     ae__compose(ctx);
     if (ctx->plat) ae__plat_present(ctx->plat, ctx->fb, ctx->fb_w, ctx->fb_h);

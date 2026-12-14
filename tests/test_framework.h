@@ -28,6 +28,7 @@ void run_audio_tests(void);
 void run_input_tests(void);
 void run_robustness_tests(void);
 void run_perf_tests(void);
+void run_audit_tests(void);
 void run_cpp_tests(void);
 
 #ifdef __cplusplus

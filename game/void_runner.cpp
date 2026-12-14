@@ -105,11 +105,11 @@ public:
             if (start_pressed()) start_game();
             break;
         case State::Playing:
-            if (ae_key_pressed(ctx_, 'P') || ae_gamepad_pressed(ctx_, 0, AE_PAD_START)) state_ = State::Paused;
+            if (ae_key_pressed(ctx_, 'P') || ae_gamepad_pressed(ctx_, 0, AE_PAD_START)) set_paused(true);
             else update_play(dt);
             break;
         case State::Paused:
-            if (ae_key_pressed(ctx_, 'P') || ae_gamepad_pressed(ctx_, 0, AE_PAD_START)) state_ = State::Playing;
+            if (ae_key_pressed(ctx_, 'P') || ae_gamepad_pressed(ctx_, 0, AE_PAD_START)) set_paused(false);
             break;
         case State::GameOver:
             update_ambient(dt, 8.0f);
@@ -121,6 +121,9 @@ public:
             if (state_ == State::Menu) ae_quit(ctx_);
             else to_menu();
         }
+        // la vibracion se apaga en cualquier estado (antes solo mientras se jugaba: tras perder
+        // la ultima vida o pausar, el mando seguia vibrando sin fin)
+        if (rumble_t_ > 0 && (rumble_t_ -= dt) <= 0) stop_rumble();
         render();
     }
 
@@ -175,8 +178,26 @@ private:
     }
 
     // ------------------------------------------------------------ estados
+    void stop_rumble() {
+        rumble_t_ = 0;
+        ae_gamepad_rumble(ctx_, 0, 0, 0);
+    }
+
+    void set_paused(bool paused) {
+        state_ = paused ? State::Paused : State::Playing;
+        if (paused) {
+            stop_rumble();
+            if (engine_voice_) ae_voice_set(ctx_, engine_voice_, 0.0f, 0.0f, 1.0f);  // motor en silencio
+            ae_music_set_volume(ctx_, 0.35f);
+        } else {
+            ae_music_set_volume(ctx_, 1.0f);  // update_play restaura el motor en el siguiente frame
+        }
+    }
+
     void to_menu() {
         state_ = State::Menu;
+        stop_rumble();
+        ae_music_set_volume(ctx_, 1.0f);
         if (engine_voice_) { ae_voice_stop(ctx_, engine_voice_); engine_voice_ = 0; }
         ae_music_play(ctx_, kMenuSong, 1);
         ae_play(ctx_, snd_select_, 1.0f, 0.0f, 0.5f, 0);
@@ -325,7 +346,6 @@ private:
                        pickups_.end());
         update_particles(dt);
         for (Star& s : stars_) { s.pos.z += v * 0.02f * dt; if (s.pos.z > -50) s.pos.z -= 130; }
-        if (rumble_t_ > 0 && (rumble_t_ -= dt) <= 0) ae_gamepad_rumble(ctx_, 0, 0, 0);
     }
 
     // ------------------------------------------------------------ render
@@ -346,11 +366,11 @@ private:
         ae_set_camera(ctx_, &cam);
 
         ae_clear_lights(ctx_);
-        ae_light sun{};
+        ae_light sun = ae_light();
         sun.type = AE_LIGHT_DIRECTIONAL; sun.direction = ae_v3(-0.3f, -1.0f, -0.4f);
         sun.color = ae_rgb(0.9f, 0.85f, 1.0f); sun.intensity = 0.9f;
         ae_add_light(ctx_, &sun);
-        ae_light glow{};
+        ae_light glow = ae_light();
         glow.type = AE_LIGHT_POINT; glow.position = ae_v3(px_, py_ + 0.5f, -1.0f);
         glow.color = shield_ > 0 ? ae_rgb(0.3f, 0.6f, 1.0f) : ae_rgb(0.2f, 1.0f, 0.9f);
         glow.intensity = 1.5f; glow.range = 14.0f;

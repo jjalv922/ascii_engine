@@ -6,6 +6,31 @@ Política completa: [docs/Versiones.md](docs/Versiones.md).
 
 ## [Sin publicar]
 
+## [0.1.1] - 2026-12-14
+Pulido y auditoría completa del código. Detalle en [docs/Auditoria 0.1.1.md](docs/Auditoria%200.1.1.md).
+
+### Cambiado
+- El texto (HUD) vive en una **capa propia** que se pone encima del 3D al final del frame: el 3D dibujado después de `ae_print` ya se ve, y `ae_get_cell` se puede usar a mitad de frame.
+- `stats.raster_ms` mide solo el tiempo dentro de `ae_draw_*` (antes incluía la lógica del juego).
+- El primer frame usa `dt = 1/60` en vez del tiempo de carga.
+- Rejillas enormes reducen las sub-muestras efectivas (límite de 16 M muestras) en vez de reservar gigabytes.
+
+### Corregido
+- NaN en vértices, materiales, luces, matrices o UV provocaba lecturas fuera de memoria en la selección de glifos.
+- `ae_mesh_recompute_normals` escribía fuera de memoria con índices fuera de rango.
+- El cargador BMP desbordaba enteros con dimensiones enormes o alto `INT_MIN`.
+- Triángulos recortados con un vértice sobre un plano de recorte se descartaban por error (orientación calculada con 3 vértices).
+- `ae_mat4_look_at` devolvía NaN con la cámara mirando en vertical o `up` nulo.
+- Cámaras con `near <= 0`, `far <= near` o `fov` inválido dejaban la pantalla vacía.
+- Volumen negativo invertía la fase del sonido; pan/pitch NaN.
+- Reservas de memoria del layout sin comprobar; ahora son "todo o nada".
+- Win32: el repintado durante el redimensionado podía leer un framebuffer liberado.
+- Void Runner: la vibración no se apagaba tras perder o pausar; el motor sonaba en pausa.
+- `model_viewer`: `[`/`]` reaccionaban a las teclas Windows/Menú; el zoom podía invertirse.
+
+### Añadido
+- 10 tests de regresión de la auditoría (398 comprobaciones en total).
+
 ## [0.1.0] - 2026-12-14
 Primera versión pública (alfa).
 
@@ -25,5 +50,6 @@ Primera versión pública (alfa).
 - Juego de prueba **Void Runner** (C++17) con panel de ajustes del motor en caliente y modo `--smoke`.
 - 356 comprobaciones de calidad (MSVC /W4 /WX, AddressSanitizer, GCC `-pedantic`), benchmark y documentación en `docs/` (bóveda de Obsidian).
 
-[Sin publicar]: https://github.com/jjalv922/ascii_engine/compare/v0.1.0...HEAD
+[Sin publicar]: https://github.com/jjalv922/ascii_engine/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/jjalv922/ascii_engine/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/jjalv922/ascii_engine/releases/tag/v0.1.0

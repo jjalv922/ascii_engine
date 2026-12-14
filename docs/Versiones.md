@@ -27,3 +27,4 @@ Volver a [[00 Inicio]] · Historial: `CHANGELOG.md` en la raíz.
 | Versión | Fecha | Resumen |
 |---|---|---|
 | 0.1.0 | 2026‑12‑14 | Primera versión pública (alfa): motor completo, Void Runner, estabilidad temporal |
+| 0.1.1 | 2026‑12‑14 | Pulido y [[Auditoria 0.1.1]]: capa de texto independiente, NaN seguros, 13 fallos corregidos |
