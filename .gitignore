@@ -1,0 +1,10 @@
+build/
+build-*/
+*.user
+.vs/
+captura*.txt
+smoke_*.bmp
+smoke_*.txt
+void_runner_best.txt
+docs/.obsidian/workspace.json
+snapshot_*
