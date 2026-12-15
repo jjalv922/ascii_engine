@@ -54,7 +54,7 @@ jobs:
         timeout-minutes: 3
         shell: pwsh
         run: |
-          $p = Start-Process -FilePath .oid_runner.exe -ArgumentList '--smoke' -WorkingDirectory build\game\Release -Wait -PassThru
+          $p = Start-Process -FilePath .\void_runner.exe -ArgumentList '--smoke' -WorkingDirectory build\game\Release -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw "void_runner --smoke exit code $($p.ExitCode)" }
       - name: Public API only (no tests, so internal symbols are not exported)
         run: |

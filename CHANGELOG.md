@@ -6,6 +6,9 @@ Full policy: [docs/Versiones.md](docs/Versiones.md) (in Spanish).
 
 ## [Unreleased]
 
+### Fixed
+- CI: the new dynamic-library job had a corrupted smoke-test path that made the whole `ci.yml` workflow invalid (no CI ran for the 0.1.3 commit).
+
 ## [0.1.3] - 2026-12-15
 Last patch of the 0.1 series: packaging, CI and documentation changes only (engine behaviour is unchanged).
 
