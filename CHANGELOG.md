@@ -1,65 +1,76 @@
 # Changelog
 
-Todas las versiones siguen [Versionado Semántico](https://semver.org/lang/es/).
-Mientras la versión sea `0.x`, el API puede cambiar entre versiones menores.
-Política completa: [docs/Versiones.md](docs/Versiones.md).
+All versions follow [Semantic Versioning](https://semver.org/).
+While the version is `0.x`, the API may change between minor versions.
+Full policy: [docs/Versiones.md](docs/Versiones.md) (in Spanish).
 
-## [Sin publicar]
+## [Unreleased]
+
+## [0.1.3] - 2026-12-15
+Last patch of the 0.1 series: packaging, CI and documentation changes only (engine behaviour is unchanged).
+
+### Changed
+- The DLL exports only the public API: every function in `ae.h` is marked `AE_API` (`dllexport` when building the DLL, `dllimport` if `AE_SHARED` is defined). Internal `ae__*` functions used to be exported too. When the tests are built (they call internal functions) the development shared build still exports everything.
+- `tools/package.ps1` requires PowerShell 7 (`#requires`) and `USAGE.txt` warns that the Visual C++ Redistributable is needed.
+
+### Fixed
+- With `-DBUILD_SHARED_LIBS=ON`, `ascii_engine.dll` is now copied next to the tests, examples and game on every build (it used to be missing or stale, so the executables failed to start or ran against an old version).
+- The release workflow fails when `CHANGELOG.md` has no section for the tag, instead of publishing empty notes.
+
+### Added
+- CI: "Windows (MSVC dynamic library)" job that builds the DLL, runs the tests and the game smoke test, and checks that the public API alone is enough to link.
 
 ## [0.1.2] - 2026-12-15
-### Añadido
-- CI en GitHub Actions: Windows (MSVC Release y AddressSanitizer, humo del juego) y Linux sin ventana (GCC, Clang y ASan + UBSan).
-- Librería dinámica: `-DBUILD_SHARED_LIBS=ON` genera `ascii_engine.dll` (la estática sigue siendo la opción por defecto).
-- Releases en GitHub con paquetes Windows x64 estático y dinámico (`tools/package.ps1`), también para 0.1.0 y 0.1.1.
+### Added
+- GitHub Actions CI: Windows (MSVC Release and AddressSanitizer, game smoke test) and headless Linux (GCC, Clang and ASan + UBSan).
+- Shared library: `-DBUILD_SHARED_LIBS=ON` builds `ascii_engine.dll` (static remains the default).
+- GitHub releases with static and dynamic Windows x64 packages (`tools/package.ps1`), also for 0.1.0 and 0.1.1.
 
-### Corregido
-- La librería no compilaba con GCC 15 y warnings como errores (`-Warray-parameter` en `ae__shape_distance`).
+### Fixed
+- The library did not build with GCC 15 and warnings as errors (`-Warray-parameter` in `ae__shape_distance`).
 
 ## [0.1.1] - 2026-12-14
-Pulido y auditoría completa del código. Detalle en [docs/Auditoria 0.1.1.md](docs/Auditoria%200.1.1.md).
+Polish and full code audit. Details in [docs/Auditoria 0.1.1.md](docs/Auditoria%200.1.1.md) (in Spanish).
 
-### Cambiado
-- El texto (HUD) vive en una **capa propia** que se pone encima del 3D al final del frame: el 3D dibujado después de `ae_print` ya se ve, y `ae_get_cell` se puede usar a mitad de frame.
-- `stats.raster_ms` mide solo el tiempo dentro de `ae_draw_*` (antes incluía la lógica del juego).
-- El primer frame usa `dt = 1/60` en vez del tiempo de carga.
-- Rejillas enormes reducen las sub-muestras efectivas (límite de 16 M muestras) en vez de reservar gigabytes.
+### Changed
+- Text (HUD) lives in its **own layer** that is put on top of the 3D at the end of the frame: 3D drawn after `ae_print` is now visible, and `ae_get_cell` can be used mid-frame.
+- `stats.raster_ms` measures only the time spent inside `ae_draw_*` (it used to include game logic).
+- The first frame uses `dt = 1/60` instead of the load time.
+- Huge grids reduce the effective sub-samples (16 M sample limit) instead of reserving gigabytes.
 
-### Corregido
-- NaN en vértices, materiales, luces, matrices o UV provocaba lecturas fuera de memoria en la selección de glifos.
-- `ae_mesh_recompute_normals` escribía fuera de memoria con índices fuera de rango.
-- El cargador BMP desbordaba enteros con dimensiones enormes o alto `INT_MIN`.
-- Triángulos recortados con un vértice sobre un plano de recorte se descartaban por error (orientación calculada con 3 vértices).
-- `ae_mat4_look_at` devolvía NaN con la cámara mirando en vertical o `up` nulo.
-- Cámaras con `near <= 0`, `far <= near` o `fov` inválido dejaban la pantalla vacía.
-- Volumen negativo invertía la fase del sonido; pan/pitch NaN.
-- Reservas de memoria del layout sin comprobar; ahora son "todo o nada".
-- Win32: el repintado durante el redimensionado podía leer un framebuffer liberado.
-- Void Runner: la vibración no se apagaba tras perder o pausar; el motor sonaba en pausa.
-- `model_viewer`: `[`/`]` reaccionaban a las teclas Windows/Menú; el zoom podía invertirse.
+### Fixed
+- NaN in vertices, materials, lights, matrices or UVs caused out-of-bounds reads in glyph selection.
+- `ae_mesh_recompute_normals` wrote out of bounds with out-of-range indices.
+- The BMP loader overflowed integers with huge dimensions or a height of `INT_MIN`.
+- Triangles clipped with one vertex lying on a clip plane were wrongly discarded (orientation computed from 3 vertices).
+- `ae_mat4_look_at` returned NaN with the camera looking straight up/down or a zero `up`.
+- Cameras with `near <= 0`, `far <= near` or an invalid `fov` left the screen empty.
+- Negative volume inverted the sound phase; NaN pan/pitch.
+- Layout memory reservations were unchecked; they are now all-or-nothing.
+- Win32: repainting during a resize could read a freed framebuffer.
+- Void Runner: rumble was not switched off after losing or pausing; the engine sound kept playing while paused.
+- `model_viewer`: `[`/`]` reacted to the Windows/Menu keys; zoom could invert.
 
-### Añadido
-- 10 tests de regresión de la auditoría (398 comprobaciones en total).
+### Added
+- 10 audit regression tests (398 checks in total).
 
 ## [0.1.0] - 2026-12-14
-Primera versión pública (alfa).
+First public version (alpha).
 
-### Añadido
-- Librería estática C99 `ascii_engine` con API `extern "C"` (usable desde C++) y matemáticas header-only (`ae_math.h`).
-- Rasterizador por software: recorte homogéneo, perspectiva correcta, Blinn-Phong con hasta 8 luces, niebla, texturas (BMP, tablero), alpha test, líneas, glifos y texto anclados en 3D.
-- Selección de glifos por **forma medida en la fuente real** (vector 2×3 + densidad + ángulo de trazo), realce de contraste, LUT determinista, modo densidad, charset restringible.
-- Aristas orientadas `| / - \ _` comparando el ángulo del borde con el ángulo medido de cada letra a la escala actual de la celda.
-- **Estabilidad temporal** (histéresis) de glifos: −50 % de parpadeo en movimiento lento (`ae_set_temporal_stability`).
-- Modos de color HUE / FULL / MONO y fondo tintado.
-- Ventana Win32 que estira la rejilla al tamaño de la ventana **sin huecos** (también durante el arrastre), 3 modos de rejilla, pantalla completa.
-- Input: teclado, ratón raw (modo FPS), mandos XInput con vibración, inyección de eventos para tests.
-- Audio: mezclador estéreo de 32 voces con limitador, sintetizador tipo sfxr, WAV, sonido 3D y tracker de texto.
-- Capturas en texto, texto ANSI y BMP.
-- Mallas primitivas y cargador OBJ.
-- Plataforma nula (sin ventana) para servidores, tests y sistemas no Windows.
-- Juego de prueba **Void Runner** (C++17) con panel de ajustes del motor en caliente y modo `--smoke`.
-- 356 comprobaciones de calidad (MSVC /W4 /WX, AddressSanitizer, GCC `-pedantic`), benchmark y documentación en `docs/` (bóveda de Obsidian).
+### Added
+- C99 static library `ascii_engine` with an `extern "C"` API (usable from C++) and header-only math (`ae_math.h`).
+- Software rasterizer: homogeneous clipping, perspective-correct interpolation, Blinn-Phong with up to 8 lights, fog, textures (BMP, checkerboard), alpha test, lines, glyphs and text anchored in 3D.
+- Glyph selection by **shape measured on the real font** (2×3 vector + density + stroke angle), contrast enhancement, deterministic LUT, density mode, restrictable charset.
+- Oriented edges `| / - \ _` comparing the edge angle with each letter's measured angle at the current cell scale.
+- Glyph **temporal stability** (hysteresis): -50 % flicker in slow motion (`ae_set_temporal_stability`).
+- HUE / FULL / MONO colour modes and tinted background.
+- Win32 window that stretches the grid to the window size **with no gaps** (also while dragging), 3 grid modes, fullscreen.
+- Input: keyboard, raw mouse (FPS mode), XInput gamepads with rumble, event injection for tests.
+- Audio: 32-voice stereo mixer with limiter, sfxr-style synthesizer, WAV, 3D sound and text tracker.
+- Text, ANSI text and BMP captures.
 
-[Sin publicar]: https://github.com/jjalv922/ascii_engine/compare/v0.1.2...HEAD
+[Unreleased]: https://github.com/jjalv922/ascii_engine/compare/v0.1.3...HEAD
+[0.1.3]: https://github.com/jjalv922/ascii_engine/compare/v0.1.2...v0.1.3
 [0.1.2]: https://github.com/jjalv922/ascii_engine/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/jjalv922/ascii_engine/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/jjalv922/ascii_engine/releases/tag/v0.1.0

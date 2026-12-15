@@ -6,7 +6,7 @@ Static or dynamic library with no dependencies and an `extern "C"` API usable fr
 
 ![Void Runner, the sample game, with the engine settings panel open](docs/media/void_runner.png)
 
-> **Status: alpha (v0.1.2).** It works and is tested, but the API may still change between `0.x` releases, and the window, audio and gamepad backends are Windows-only. See [Limitations](#limitations).
+> **Status: alpha (v0.1.3).** It works and is tested, but the API may still change between `0.x` releases, and the window, audio and gamepad backends are Windows-only. See [Limitations](#limitations).
 
 ---
 
@@ -67,7 +67,7 @@ Each [release](https://github.com/jjalv922/ascii_engine/releases) has two Window
 - `...-static.zip`: link `ascii_engine.lib` plus `user32`, `gdi32` and `winmm`.
 - `...-dynamic.zip`: link the import library `ascii_engine.lib` and ship `ascii_engine.dll` with your program.
 
-To build the DLL yourself, configure with `-DBUILD_SHARED_LIBS=ON`.
+To build the DLL yourself, configure with `-DBUILD_SHARED_LIBS=ON`. The DLL exports only the public API (`AE_API` in `ae.h`); define `AE_SHARED` before including `ae.h` to use `dllimport` (optional). Packages need the Microsoft Visual C++ Redistributable (x64).
 
 ## Minimal example
 
@@ -111,7 +111,7 @@ Or fetching a specific release:
 include(FetchContent)
 FetchContent_Declare(ascii_engine
     GIT_REPOSITORY https://github.com/jjalv922/ascii_engine.git
-    GIT_TAG v0.1.2)
+    GIT_TAG v0.1.3)
 FetchContent_MakeAvailable(ascii_engine)
 target_link_libraries(my_game PRIVATE ascii_engine)
 ```

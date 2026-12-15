@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 jjalv922 - ASCII Engine
+#requires -Version 7
 <#
 .SYNOPSIS
 Builds the Windows x64 release packages (static and dynamic library) of a tagged version.
@@ -50,7 +51,7 @@ try {
         }
         Set-Content "$pkg/USAGE.txt" @(
             "ASCII Engine $version - Windows x64, MSVC Release, dynamic C runtime (/MD).",
-            'Add include/ to your include path.',
+            'Add include/ to your include path. Requires the Microsoft Visual C++ Redistributable (x64) on the target machine.',
             $usage)
         Compress-Archive -Path $pkg -DestinationPath (Join-Path $out "$name.zip") -Force
     }

@@ -39,6 +39,28 @@ jobs:
             build/game/Release/smoke_void_runner.*
           if-no-files-found: ignore
 
+  windows-shared:
+    name: Windows (MSVC dynamic library)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Configure
+        run: cmake -S . -B build -DBUILD_SHARED_LIBS=ON
+      - name: Build
+        run: cmake --build build --config Release
+      - name: Tests
+        run: ctest --test-dir build -C Release -R ae_tests_quality --output-on-failure
+      - name: Game smoke test
+        timeout-minutes: 3
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath .oid_runner.exe -ArgumentList '--smoke' -WorkingDirectory build\game\Release -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "void_runner --smoke exit code $($p.ExitCode)" }
+      - name: Public API only (no tests, so internal symbols are not exported)
+        run: |
+          cmake -S . -B build-api -DBUILD_SHARED_LIBS=ON -DAE_BUILD_TESTS=OFF
+          cmake --build build-api --config Release
+
   windows-asan:
     name: Windows (MSVC AddressSanitizer)
     runs-on: windows-latest

@@ -67,6 +67,7 @@ Fila A/B en la misma ejecución (1280×720, 4×8): **5.70 ms con histéresis fre
 | Trabajo | Configuración |
 |---|---|
 | Windows | MSVC Release + `void_runner --smoke` (sube las capturas como artefacto) |
+| Windows DLL | `-DBUILD_SHARED_LIBS=ON`: tests + humo del juego; segunda build sin tests que comprueba que el API público (`AE_API`) basta para enlazar ejemplos y juego |
 | Windows ASan | MSVC Debug con AddressSanitizer |
 | Linux | GCC Release, Clang Release y GCC Debug con ASan + UBSan (plataforma nula) |
 

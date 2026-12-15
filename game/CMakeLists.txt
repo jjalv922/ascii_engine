@@ -3,6 +3,7 @@
 add_executable(void_runner void_runner.cpp)
 target_link_libraries(void_runner PRIVATE ascii_engine)
 ae_strict(void_runner)
+ae_copy_dll(void_runner)
 if(WIN32)
     # aplicacion de ventana sin consola, conservando main()
     set_target_properties(void_runner PROPERTIES WIN32_EXECUTABLE TRUE)

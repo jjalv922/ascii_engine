@@ -46,7 +46,16 @@ endif()
 
 # estatica por defecto; dinamica con -DBUILD_SHARED_LIBS=ON
 add_library(ascii_engine ${AE_SOURCES})
-set_target_properties(ascii_engine PROPERTIES WINDOWS_EXPORT_ALL_SYMBOLS ON)
+# La DLL exporta solo el API publico (AE_API en ae.h). Los tests llaman a funciones internas (ae__*):
+# si se compilan, se exporta todo (solo afecta a la build dinamica de desarrollo, no a los paquetes).
+if(AE_BUILD_TESTS)
+    set_target_properties(ascii_engine PROPERTIES WINDOWS_EXPORT_ALL_SYMBOLS ON)
+else()
+    set_target_properties(ascii_engine PROPERTIES WINDOWS_EXPORT_ALL_SYMBOLS OFF)
+endif()
+if(BUILD_SHARED_LIBS)
+    target_compile_definitions(ascii_engine PRIVATE AE_BUILDING_DLL PUBLIC AE_SHARED)
+endif()
 target_include_directories(ascii_engine
     PUBLIC  ${CMAKE_CURRENT_SOURCE_DIR}/include
     PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
@@ -59,6 +68,15 @@ else()
 endif()
 
 # Flags de calidad
+# Con la build dinamica, copia ascii_engine.dll junto al ejecutable (si no, queda una DLL antigua o ninguna)
+function(ae_copy_dll target)
+    if(BUILD_SHARED_LIBS AND WIN32)
+        add_custom_command(TARGET ${target} POST_BUILD
+            COMMAND ${CMAKE_COMMAND} -E copy_if_different $<TARGET_FILE:ascii_engine> $<TARGET_FILE_DIR:${target}>
+            VERBATIM)
+    endif()
+endfunction()
+
 function(ae_strict target)
     if(MSVC)
         target_compile_options(${target} PRIVATE /W4 /permissive- /utf-8)

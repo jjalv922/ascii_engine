@@ -6,7 +6,7 @@ tags: [contexto, resumen]
 Leer esto en vez del código. Volver a [[00 Inicio]].
 
 ## Qué es
-Librería C99 (`ascii_engine`; estática por defecto, DLL con `-DBUILD_SHARED_LIBS=ON`), API `ae_*` en `include/ae/ae.h`, math header‑only en `ae_math.h`. Windows real (Win32/GDI/waveOut/XInput); otras plataformas solo headless (`src/platform/ae_platform_null.c`). Compila con CMake (VS 2026 Build Tools detectado por defecto).
+Librería C99 (`ascii_engine`; estática por defecto, DLL con `-DBUILD_SHARED_LIBS=ON`, que exporta solo las funciones `AE_API` de `ae.h`; con tests se exporta todo porque usan `ae__*`), API `ae_*` en `include/ae/ae.h`, math header‑only en `ae_math.h`. Windows real (Win32/GDI/waveOut/XInput); otras plataformas solo headless (`src/platform/ae_platform_null.c`). Compila con CMake (VS 2026 Build Tools detectado por defecto).
 
 ## Flujo de un frame
 `ae_begin_frame` (tiempo, eventos, mandos, re‑layout si cambió ventana/fuente, intercambio de historia, vaciar capa de texto, limpiar raster) → `ae_draw_*` (raster a sub‑muestras, marcan `resolved = 0`) y HUD (`ae_print`…, escribe en la **capa de texto** `overlay`), en cualquier orden → `ae_end_frame` llama a `ae__finalize_cells`: **resolve** (sub‑muestras→celdas) si hace falta + texto encima → compone glifos estirados y presenta. `ae_get_cell` y las capturas también pasan por `ae__finalize_cells`.
@@ -37,13 +37,14 @@ Librería C99 (`ascii_engine`; estática por defecto, DLL con `-DBUILD_SHARED_LI
 - **NaN**: usar `ae__sat` / `ae__finite` (por bits), nunca `ae_clampf` ni `x != x` antes de convertir a índice: la librería compila con `/fp:fast`.
 - Reservas del layout "todo o nada"; muestras del raster limitadas a `AE_MAX_RASTER_SAMPLES` (`ctx->sx/sy` efectivos pueden ser menores que `cfg.subsamples_*`).
 - Audio: todo acceso a voces/música bajo mutex; `ae_audio_render` solo sin dispositivo (headless).
+- Toda función nueva de `ae.h` lleva `AE_API` (si no, no entra en la DLL; el trabajo CI «dynamic library» lo detecta).
 - Warnings = errores (/W4 /WX, ‑Wall ‑Wextra ‑Werror).
 
 ## Comandos
 - Compilar: `cmake -S . -B build` y `cmake --build build --config Release`
 - Tests: `build/tests/Release/ae_tests.exe [--no-perf]` (escribe `snapshot_*.txt/.bmp` en `build/tests`)
 - Humo del juego: `build/game/Release/void_runner.exe --smoke` (juega solo ~4 s, guarda `smoke_void_runner.bmp/.txt`)
-- CI: `.github/workflows/ci.yml` (Windows MSVC/ASan, Linux GCC/Clang/ASan+UBSan), ver [[Tests de calidad]]
+- CI: `.github/workflows/ci.yml` (Windows MSVC estática/DLL/ASan, Linux GCC/Clang/ASan+UBSan), ver [[Tests de calidad]]
 - ASan: `cmake -S . -B build-asan -DAE_ASAN=ON` + `--config Debug` (necesita el bin de MSVC en PATH para la DLL de ASan)
 
 ## Trampas conocidas

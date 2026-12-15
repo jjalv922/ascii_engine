@@ -12,6 +12,7 @@ add_executable(ae_tests
 target_link_libraries(ae_tests PRIVATE ascii_engine)
 target_include_directories(ae_tests PRIVATE ${PROJECT_SOURCE_DIR}/src)
 ae_strict(ae_tests)
+ae_copy_dll(ae_tests)
 
 add_test(NAME ae_tests_quality COMMAND ae_tests --no-perf WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 add_test(NAME ae_tests_perf COMMAND ae_tests WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})

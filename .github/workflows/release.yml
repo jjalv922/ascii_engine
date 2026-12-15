@@ -43,6 +43,7 @@ jobs:
             $notes = [regex]::Match($changelog, $pattern).Groups[1].Value.Trim()
             # relative links of the changelog must point to the files of the tag
             $notes = $notes -replace '\]\((?!https?://)', "](https://github.com/$env:GITHUB_REPOSITORY/blob/$tag/"
+            if (-not $notes) { throw "no [$version] section found in CHANGELOG.md" }
             Set-Content notes.md $notes
 
             $latest = if ($tag -eq $tags[-1]) { 'true' } else { 'false' }
